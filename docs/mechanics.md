@@ -11,9 +11,9 @@
 | Story · 故事模式 | 8 × 4 | 70 | 10 |
 | Daily · 每日挑战 | 2 × 4 | 32 | 35 |
 
-Story follows returning members through missing documents, corrections and appeals. Each shift includes one Payment, Coverage, Evidence and Integrity case. Daily draws eight distinct cases from the same collection, with the same four categories per shift. The device’s UTC date sets the daily draw and answer order. Replay the same set until midnight UTC, **08:00 in Shanghai**.
+Story follows returning members through missing documents, corrections and appeals. Each shift includes one Payment, Coverage, Evidence and Integrity case. Daily draws eight distinct archive cases, with the same four categories per shift. The files can arrive out of chronological order. Each contains everything needed to decide it. The device’s UTC date sets the daily draw and answer order. Replay the same set until midnight UTC, **08:00 in Shanghai**.
 
-故事模式中，会员会带着补交的材料、更正的发票或申诉证据再次出现。每班各有一宗金额核算、保障条款、证据核查及异常核查案件。每日挑战从同一题库抽取八宗不同案件，每班同样覆盖四类。设备的 UTC 日期决定题目及选项顺序。当天可反复挑战，**上海时间每天上午 8 点**更新。
+故事模式中，会员会带着补交的材料、更正的发票或申诉证据再次出现。每班各有一宗金额核算、保障条款、证据核查及异常核查案件。每日挑战从档案库抽取八宗不同案件，每班同样覆盖四类。案件可能不按故事时间线出现，按每宗案件提供的资料独立判断即可。设备的 UTC 日期决定题目及选项顺序。当天可反复挑战，**上海时间每天上午 8 点**更新。
 
 ## Scoring · 计分
 
@@ -56,6 +56,10 @@ Spend coins before deciding a case or between shifts. Each purchase lasts for th
 | **Peer coaching · 同伴辅导 · 45**<br>One extra scan now and each future shift. 本班及之后每班多一次扫描。 | **Quality circle · 质控小组 · 70**<br>Starting next shift, lose 7 less trust on the first mistake each shift. 下一班起，每班首次判错少扣 7 点信任。 |
 | **Team rhythm · 团队默契 · 50**<br>3 extra coins per correct call from streak 3. 连对第 3 案起，每次多得 3 金币。 | **Harbor fellowship · 港湾学院 · 75**<br>85 extra points per correct call from streak 4. 连对第 4 案起，每次多得 85 分。 |
 
+**Time your purchase.** Quality circle starts next shift. Daily has too few coins to unlock it before the last shift, so it is available only in Story. Buy it by the break after shift seven. Peer coaching still grants a scan immediately during play. Crew builder takes three upgrades in Daily and four in Story. For one Daily route, make four correct calls and buy the calculator and one of the two 35-coin tools. Keep the tool that matches a later case for after your fifth correct call.
+
+**把握升级时机。** 质控小组从下一班才开始生效。每日挑战进入最后一班前攒不到所需金币，因此仅在故事模式开放，最迟可在第七班结束时购买。同伴辅导在核赔时购买仍会立即增加一次扫描。组建团队勋章在每日挑战需三项升级，故事模式需四项。每日挑战前四案全部判对后，可以购买赔付计算器和一项 35 金币的工具。将适合后续案件的另一项工具留到第五案判对后再买。
+
 ## Payment examples · 赔付示例
 
 | Fictional contract · 虚构条款 | Reviewed payment · 复核后赔付 |
@@ -74,6 +78,14 @@ Coins fund upgrades independently of member payments. Declining a claim earns no
 Tap a choice or use **A/B/C**. **Enter** continues after review and **Esc** closes a panel. Settings include language, optional sound and reduced motion. The browser stores separate runs locally, including upgrades and decision history. Restart clears only the active run and keeps best scores. Clearing site data removes local saves. If storage is unavailable, progress lasts only in the open tab.
 
 点按选项或按 **A/B/C** 作答，复核后按**回车键**继续，按 **Esc** 关闭弹窗。设置可切换语言、音效和减少动态效果。两种模式分别保存在本机浏览器，含升级和判案记录。重新开始仅清除当前局，保留最佳成绩。清除网站数据会删除存档。若本机储存不可用，进度仅在当前标签页内保留。
+
+A quick second tap in the same spot after Next cannot choose the next answer. Hint and Scan move keyboard focus to the clue. Press Tab to move to an available choice. When two tabs have the same run open, load the latest save if prompted. Browsers with Web Locks serialize simultaneous writes. In other browsers the revision check detects older saves, but simultaneous writes cannot be guaranteed. One previous checkpoint is retained locally for recovery when storage permits. Restart replaces this backup too.
+
+快速连点“下一案”不会在原位置替你选答案。用键盘开启提示或扫描后，焦点停在线索上，按 Tab 可移至可选答案。多标签页游玩时，按提示载入最新进度。支持 Web Locks 的浏览器会依次保存。其他浏览器可检查旧版本，但无法保证同时写入时完全避免冲突。储存空间允许时，本机保留一个可用于恢复的上一步存档。重开本局也会重置这份备份。
+
+At midnight UTC the old challenge closes. Use the date-change panel to start or resume today's set, or return to Story. The Daily best shows only wins from that UTC date. A dash means no win yet.
+
+协调世界时零点，上一期每日挑战结束。通过更新提示进入或继续今天的挑战，或返回故事模式。每日最高分仅统计当日通关成绩，破折号表示尚未通关。
 
 All members, policies, codes and amounts are fictional. Upgrades simulate assistance with local rules. For entertainment only. No insurance, medical, financial or legal advice.
 

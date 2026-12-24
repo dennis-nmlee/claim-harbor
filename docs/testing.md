@@ -1,10 +1,24 @@
 # Release checks · 发布前测试
 
+## Regression checks · 回归验证
+
+Use the commands in the [README](../README.md). To repeat the WebKit checks, install Playwright WebKit and set `BROWSER=webkit` when running interaction, resilience or controls. Use the same Node environment for every script. The resilience suite serves the release on a temporary loopback address and works with synthetic local saves.
+
+按 [README](../README.md) 的命令运行。若要复测 WebKit，可安装 Playwright WebKit，并在运行交互、恢复或控件测试时设置 `BROWSER=webkit`。恢复测试采用临时本机服务器和模拟存档。
+
+| Check · 检查 | What it exercises · 验证内容 |
+| --- | --- |
+| `tests/interaction.cjs` | 24 rapid-tap layouts per engine, deliberate follow-up answers, visible Hint and Scan focus, settings and purchase focus, accessible names and live feedback in two languages. 每个引擎 24 组连点场景、主动答题、键盘焦点及双语辅助信息。 |
+| `tests/resilience.cjs` | Competing writes, stale restart, daily rollover across three phases, date-specific records, backup recovery and ten missing resources. 多页写入、过期重开、三种阶段跨日、每日纪录、备份恢复及十种资源加载失败。 |
+| `tests/engine-regression.cjs` | A legal three-purchase badge route for each of 3,653 Daily seeds, Story protection timing, invalid save rejection and referral and renewal wording. 验证 3,653 个日期的每日勋章路径、故事模式保护时机、异常存档和案例条件。 |
+| `tests/controls.cjs` | Uses play-generated checkpoints to repeat all 96 answers and 42 document pairs in both languages. Exercises the 75 standard action IDs. Recovery actions are separate. 用游玩生成的存档检查两种语言下所有 96 个选项、42 组文件及 75 个常规操作标识，恢复操作另测。 |
+| `tests/coverage.cjs` | Records V8 function entry in external game scripts, including callbacks and simulated fallback conditions. This does not measure branch coverage. 记录外部游戏脚本函数执行情况，包含回调及模拟故障，未测量分支覆盖率。 |
+
 ## Chromium 143.0.7499.0
 
 | Suite · 测试 | Result · 结果 |
 | --- | --- |
-| `tests/browser.cjs` | Passed 144 clicks, 158 taps and 255 layout checks, covering 22 action types and all 12 upgrades. 144 次点击、158 次触屏操作、255 次布局检查，覆盖 22 类操作及全部 12 项升级。 |
+| `tests/browser.cjs` | Passed 144 clicks, 159 taps and 255 layout checks, covering 23 action types and all 12 upgrades. 144 次点击、159 次触屏操作、255 次布局检查，覆盖 23 类操作及全部 12 项升级。 |
 | Story · 故事 | English 7,110 points and Chinese 4,620 points with different purchase and hint strategies. Both completed 32 cases with $3,221 in reviewed payments. 不同购买与提示策略，中英文均完成 32 案，复核后赔付合计 3,221 游戏货币单位。 |
 | Daily and loss · 每日挑战与失败 | Completed daily runs, exhausted trust, restarted, switched modes and recovered from an expired daily save. 验证每日通关、信任耗尽、重开、模式切换及过期存档。 |
 | Browser state · 浏览器状态 | Passed reloads, malformed and inaccessible storage, in-memory switching, repeated language changes, keyboard input, reduced motion and sound controls. 验证重载、存档损坏或禁用、内存切换、语言切换、键盘、减少动态效果与音效按钮。 |
