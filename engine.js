@@ -36,7 +36,8 @@ const H = ((cases) => {
     const coins=daily?35:10
     return {v:1,seed,daily,deck,pos:0,phase:'play',trust:daily?32:70,coins,earned:coins,used:0,
       score:0,streak:0,best:0,right:0,paid:0,owned:[],hinted:false,removed:-1,focus:1,
-      history:[],plan:-1,guard:false,bonus:0,healed:0,packets:Array(7).fill(null),pins:[]}
+      history:[],plan:-1,guard:false,bonus:0,healed:0,packets:Array(7).fill(null),pins:[],
+      ...(daily?{}:{route:[]})}
   }
   const current=s=>cases[s.deck[s.pos]]
   const order=s=>shuffle([0,1,2],random((Math.imul(s.seed+13,2654435761)^Math.imul(s.pos+1,6971))>>>0))
@@ -49,6 +50,35 @@ const H = ((cases) => {
   const correctToday=s=>s.history.slice(s.pos-s.pos%4).filter(x=>x.correct).length
   const packetIndex=s=>Math.floor(s.pos/4)
   const papers=s=>shuffle([0,1,2,3],random((Math.imul(s.seed+315,24751)^Math.imul(s.pos,45247))>>>0))
+  // Older saves kept only the active shift's plan. Leave the rest unknown
+  // instead of assigning choices the player may not have made.
+  function path(s){
+    if(s.daily)return []
+    if(s.route!==undefined)return s.route.slice()
+    const choices=Array(packetIndex(s)).fill(-1)
+    if(choices.length)choices[choices.length-1]=s.plan
+    return choices
+  }
+  function storyStats(s){
+    const plans=[0,0,0]
+    for(const choice of path(s))if(choice>=0)plans[choice]++
+    const packets=s.packets.filter(packet=>packet?.correct).length
+    const integrity=s.history.filter(x=>x.correct&&cases[x.id].cat==='integrity').length
+    return {packets,integrity,plans}
+  }
+  // Decide from the saved run alone. The first qualifying ending wins.
+  function finale(s){
+    if(s.daily)return null
+    if(s.phase==='lost')return s.history.length<16?'apprentice':'relief'
+    if(s.phase!=='won')return null
+    const {packets,integrity,plans}=storyStats(s)
+    if(s.trust>=85&&s.right>=29&&packets>=5&&!plans.includes(0))return 'beacon'
+    if(packets>=4&&integrity>=6)return 'archive'
+    if(plans[0]>=4&&s.trust>=65)return 'community'
+    if(plans[1]>=4&&s.right>=26)return 'academy'
+    if(plans[2]>=4&&s.owned.length>=4)return 'crew'
+    return 'harbor'
+  }
   // Daily cannot earn the 115 needed for coaching + Quality circle before
   // its last shift. Story can still buy it at the penultimate break.
   function futureOnly(s,i){
@@ -120,6 +150,7 @@ const H = ((cases) => {
     }
     if(action==='next'&&s.phase==='break'){
       if(i!==undefined&&![0,1,2].includes(i))return false
+      if(!s.daily)s.route=path(s).concat(i??0)
       s.plan=i??0
       if(s.plan===0)s.trust=Math.min(s.trust+6,100)
       s.focus=1+Number(owns(s,8))+Number(s.plan===2)
@@ -175,6 +206,17 @@ const H = ((cases) => {
       typeof s.hinted!=='boolean'||typeof s.guard!=='boolean'||!Array.isArray(s.history)||
       s.history.length!==s.pos+Number(s.phase!=='play')||
       !s.history.every((x,j)=>x&&x.id===s.deck[j]&&[0,1,2].includes(x.choice)&&x.correct===(x.choice===0)))return false
+    if(s.started!==undefined&&(s.daily||typeof s.started!=='boolean'))return false
+    if(s.route!==undefined){
+      if(s.daily||!Array.isArray(s.route)||s.route.length!==packetIndex(s)||
+        (s.route.length&&s.route.at(-1)!==s.plan))return false
+      let known=false
+      for(const choice of s.route){
+        if(choice===-1&&!known)continue
+        if(![0,1,2].includes(choice))return false
+        known=true
+      }
+    }
     if(!s.history.every(x=>[x.points,x.coins,x.trust].every(Number.isSafeInteger)&&typeof x.hint==="boolean"&&typeof x.scan==="boolean")||
       s.score!==s.history.reduce((n,x)=>n+x.points,0)||s.paid!==s.history.reduce((n,x)=>n+cases[x.id].paid,0)||s.right!==s.history.filter(x=>x.correct).length)return false
     // Validate against what actually happened. An upgrade can have been
@@ -202,6 +244,6 @@ const H = ((cases) => {
     return (s.phase!=='break'||(s.pos%4===3&&s.pos<s.deck.length-1))&&(s.phase!=='won'||s.pos===s.deck.length-1)&&
       (s.phase==='result'||(s.phase==='lost')===(s.trust===0))
   }
-  return {start,act,cases,upgrades,order,current,price,owns,canBuy,futureOnly,crewTarget,valid,freeScan,freeHint,correctToday,papers,packetIndex}
+  return {start,act,cases,upgrades,order,current,price,owns,canBuy,futureOnly,crewTarget,valid,freeScan,freeHint,correctToday,papers,packetIndex,path,storyStats,finale}
 })(typeof module==='undefined'?(typeof CASES==='undefined'?[]:CASES):require('./cases.js'))
 if(typeof module!=='undefined')module.exports=H

@@ -10,6 +10,27 @@ Run a health insurance claims desk in a seaside town. Read the file, check the c
 
 在海港小镇经营健康险理赔台。读材料、核条款、做决定。几天后，同一位会员可能带着更正的账单或申诉证据回来。完成八个班次，守住信任即可通关。
 
+## Before the last ferry · 末班船之前
+
+Mia takes two ferries to ask about one bill. Your insurer gives you eight shifts to prove the island needs a local claims desk. While a storm closes in, June is chasing a missing referral and Sam is trying to prove that his visit was real.
+
+- Choose how to prepare for tomorrow after each shift. The next day, find out who benefited. Check **Claims → My story** to follow the residents and see your choices.
+- Discover **eight endings**. Your calls, member trust, evidence puzzles, team upgrades and seven staffing choices shape the final scene. **Badges → Endings** gives hints without revealing undiscovered stories.
+- **Returning players** resume where they left off. **Settings → Return to title** keeps the current run. A confirmed restart starts the whole story from day one and keeps unlocked endings.
+
+米娅为问一张账单坐了两趟船。公司给了你八个班次，证明岛上需要一个理赔服务台。风暴逼近，琼还在追查一份转诊单，山姆则要证明自己确实去过诊所。
+
+- 每次换班为明天安排工作，第二天就能看到选择带来的变化。在**理赔台 → 我的故事**回顾居民的经历和你的决定。
+- **八种结局**由理赔判断、居民信任、证据拼图、团队升级和七次工作安排共同决定。在**勋章 → 故事结局**查看解锁条件，未收集的故事会保密。
+- 老玩家自动续玩。在**设置 → 回到标题画面**可保留当前进度。确认重新开始后，将从第一天重玩，已解锁的结局仍会保留。
+
+<p align="center">
+  <img src="docs/title.jpg" width="31%" alt="Story opening · 故事开场">
+  <img src="docs/chapter.jpg" width="31%" alt="Storm preparations · 风暴前的决定">
+  <img src="docs/finale.jpg" width="31%" alt="One possible ending · 一种结局">
+</p>
+
+
 ![Story mode in a desktop browser · 电脑端故事模式](docs/desk.jpg)
 
 ## At the desk · 在理赔台
@@ -47,18 +68,23 @@ Open `index.html` directly, or serve this folder using `python3 -m http.server 8
 node tests/simulation.cjs
 node tests/engine-regression.cjs
 npm install --no-save playwright
-npx playwright install chromium
+node tests/endings.cjs
+npx playwright install chromium webkit
 node tests/browser.cjs
 node tests/evidence.cjs
 node tests/interaction.cjs
 node tests/resilience.cjs
 node tests/controls.cjs
 node tests/coverage.cjs
+node tests/story-ui.cjs
+node tests/screens.cjs
+BROWSER=webkit node tests/story-ui.cjs
+BROWSER=webkit node tests/screens.cjs
 ```
 
-- `engine.js` contains the local game rules. `cases.js` and `extras.js` contain the bilingual puzzles. `game.js` handles interactions, rendering and saves.
+- `engine.js` contains the local game rules. `cases.js` and `extras.js` contain the bilingual puzzles. `game.js` handles interactions, rendering and saves. `story.js` and `story.css` contain the narrative, journal, endings gallery and their responsive layouts.
 - `art.js`, `icons.js`, `style.css` and `assets/` contain illustrations, interface art, animation, type and sound.
-- 规则位于 `engine.js`，双语题库位于 `cases.js` 和 `extras.js`，交互与存档位于 `game.js`。美术与音效均随游戏提供。
+- 规则位于 `engine.js`，双语题库位于 `cases.js` 和 `extras.js`，交互与存档位于 `game.js`。剧情、日志、结局收藏及其自适应布局位于 `story.js` 和 `story.css`。美术与音效均随游戏提供。
 
 ## Scope and credits · 范围与制作
 
@@ -66,6 +92,6 @@ This is a fictional game. People, providers, terms, codes, probabilities and amo
 
 本游戏纯属虚构，人物、机构、条款、代码、概率和金额均为示例。游戏不收集真实理赔资料，不可据此作出保险、医疗、财务或法律决定。智能核赔与异常预警均为游戏模拟，不调用在线模型。清除网站数据会删除本机进度。网络状况会影响访问。
 
-Created with OpenAI Codex from a human-provided game brief. AI assisted with design, code, bilingual cases, documentation and automated testing. The harbor and portraits were generated for this game, and the optional stamp effect was generated with OpenAI Sound. DM Sans is bundled under the [SIL Open Font License](assets/OFL.txt). No professional validation or measured average human play time is claimed.
+Created with OpenAI Codex from a human-provided game brief. AI assisted with design, code, bilingual cases, documentation and automated testing. The harbor, chapter illustrations and portraits were generated for this game, and the optional stamp effect was generated with OpenAI Sound. DM Sans is bundled under the [SIL Open Font License](assets/OFL.txt). No professional validation or measured average human play time is claimed.
 
-根据用户提出的游戏构想，使用 OpenAI Codex 协助设计、编程、撰写双语案例与文档，并进行自动化测试。港湾和头像为本游戏生成，盖章音效由 OpenAI Sound 生成。DM Sans 字体遵循 [SIL 开放字体许可](assets/OFL.txt)。尚未经过专业核赔认证或真人平均游戏时长测试。
+根据用户提出的游戏构想，使用 OpenAI Codex 协助设计、编程、撰写双语案例与文档，并进行自动化测试。港湾、章节插画和头像为本游戏生成，盖章音效由 OpenAI Sound 生成。DM Sans 字体遵循 [SIL 开放字体许可](assets/OFL.txt)。尚未经过专业核赔认证或真人平均游戏时长测试。

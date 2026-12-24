@@ -31,11 +31,16 @@ function resume(key,allowExpired=false){
  }
  return key==='daily'?H.start(today(),true):H.start()
 }
+let browseTitle=false
+const begun=()=>!!(s.started||s.history.length||s.owned.length||s.hinted||s.removed>=0)
+const atHome=()=>!s.daily&&(browseTitle||!begun())
 function restore(key,initial=false){
+ browseTitle=false
  mode=key
  const disk=diskVersion(mode)
  expected=volatileVersions.has(mode)?volatileVersions.get(mode):disk
  s=resume(mode,initial)
+ Story.collect()
  lastValid=JSON.stringify(s)
  saved=disk!==null&&!memory.has(mode)
  if(!initial)saved=put('mode',mode)&&saved
@@ -74,6 +79,7 @@ function save(restart=false){
    expected=diskVersion(mode)
  }else volatileVersions.set(mode,expected)
  saved=put('mode',mode)&&ok
+ Story.collect()
  if(s.phase==='won'&&(bestWin()??-1)<s.score)put(s.daily?'daily-best':'best',{score:s.score,seed:s.seed})
  return true
 }
@@ -155,7 +161,7 @@ function options(c){
 }
 function outcome(c){
  const x=s.history.at(-1),good=x.correct
- const next=!s.trust||s.pos===s.deck.length-1?t('View results','查看结果'):s.pos%4===3?t('End shift','完成本班'):t('Next claim','下一案')
+ const next=!s.trust||s.pos===s.deck.length-1?(s.daily?t('View results','查看结果'):t('View ending','查看结局')):s.pos%4===3?t('End shift','完成本班'):t('Next claim','下一案')
  return `<div class="outcome ${good?'good':'oops'}">
  <div class="stamp">${icon(good?'check':'reset',31)}</div>
  <h2>${good?t('Great call!','判断正确！'):t('Review corrected it','复核已纠正')}</h2>
@@ -167,9 +173,10 @@ function outcome(c){
  <div class="recap">
  <span>${t('Paid now','本次赔付')} <b>${amt(c.paid)}</b></span>
  ${btn('record:'+s.pos,icon('book',18)+t('Review file','查看案件'),'simple')}
- ${btn('next',next+icon('arrow'))}</div>`
+ ${btn('next',next+icon('arrow'))}</div>${Story.followUp()}`
 }
 function breakCard(){
+ if(!s.daily)return Story.interlude()
  const hit=H.correctToday(s)
  return `<section class="summary paper">
  ${item(hit===4?'trophy':'star',65)}
@@ -185,6 +192,7 @@ function breakCard(){
  </section>`
 }
 function summary(){
+ if(!s.daily)return Story.summary()
  const win=s.phase==='won'
  return `<section class="summary paper">${item(win?'trophy':'heart',75)}
  <h1>${win?t('Harbor secured!','守护港湾！'):t('Trust ran out','信任已耗尽')}</h1>
@@ -200,8 +208,11 @@ function render(move=false){
  document.documentElement.lang=zh?'zh-CN':'en'
  document.body.classList.toggle('still',still)
  const c=H.current(s)
- const view=done()?summary():s.phase==='break'?breakCard():fileTop(c)+(s.phase==='play'?info(c)+options(c):outcome(c))+'</article></div>'
- app.innerHTML=header()+`<main><div class="stage ${move?'arrive':''}">${daybar()}${view}</div></main>`+dock()
+ const home=atHome(),chapter=!s.daily&&(done()||s.phase==='break')
+ document.body.classList.toggle('atHome',home)
+ document.body.classList.toggle('chapterView',chapter&&!home)
+ const view=home?'':done()?summary():s.phase==='break'?breakCard():fileTop(c)+(s.phase==='play'?info(c)+options(c):outcome(c))+'</article></div>'
+ app.innerHTML=home?Story.cover(begun()):header()+`<main><div class="stage ${move?'arrive':''}">${chapter?'':daybar()}${view}</div></main>`+dock()
  if(!saved)app.insertAdjacentHTML('beforeend',`<aside role="alert">${t('Storage off · Progress lasts only in this tab','储存不可用 · 进度仅在此页保留')}</aside>`)
  if(move){window.scrollTo(0,0);const h=$('h1');h.tabIndex=-1;h.focus({preventScroll:true})}
 }
@@ -245,7 +256,7 @@ function shop(){
 const verdict=x=>x.correct?t('Correct','判断正确'):t('Corrected','复核已纠正')
 function queue(){
  const start=s.pos-s.pos%4
- return subtitle(dayName()+' · '+shift(),dayName()+' · '+shift())+
+ return (s.daily?'':Story.journalLink())+subtitle(dayName()+' · '+shift(),dayName()+' · '+shift())+
  s.deck.slice(start,start+4).map((id,j)=>{
   const c=CASES[id],i=start+j,x=s.history[i]
   return btn('record:'+i,face(c.avatar,43)+'<span><b>'+L(names[c.avatar])+'</b><small>'+L(c.title)+(x?' · '+verdict(x):'')+'</small></span>'+
@@ -273,6 +284,7 @@ function help(){
  txt('A correct call earns 3 trust and 10 coins. A mistake costs 17 trust, resets your streak and earns 2 training coins. Independent review corrects every error before payment. You never earn more by denying claims.','判对可获 3 信任和 10 金币。判错扣 17 信任、连对清零，获得 2 枚学习金币。独立复核会在赔付前纠正错误。拒赔不会带来额外收益。')+
  subtitle('Solve a tricky file','遇到疑难案件')+txt('Hint offers a clue for 30 fewer possible points. Scan removes one wrong answer, normally once per shift. Unused scans expire. Open Upgrades for specialist support.','提示会使本案可得分数减少 30 分。扫描可排除一项错误选项，通常每班一次，用不完不会累积。升级可获得专项支持。')+
  txt('Start at 100 points per correct decision. Each consecutive win adds 10 more, up to 150. A streak of 3 or more earns 3 extra coins per hit. A perfect shift earns 10 coins.','每次判对得 100 分，连对每次再多 10 分，最高 150 分。连续判对 3 案起，每次额外获得 3 金币。全班无误另奖 10 金币。')+
+ subtitle('Your story','你的故事')+txt('Choose a priority after each shift. The heart means outreach, the coin means quality and the scan means teamwork. Your choices, accuracy, trust, puzzles and upgrades shape eight endings. Open Claims for your journal or Badges for ending clues.','每次换班选择工作重点。爱心代表社区服务，金币代表质量挑战，扫描代表双人复核。选择、准确率、信任、拼图及升级共同决定八种结局。点击理赔台查看故事，点击勋章查看结局线索。')+
  subtitle('Controls','操作')+txt('Tap a decision or use A, B and C. Press Enter to continue after review. Escape closes a panel. Progress saves on this device.','点按选项或用 A、B、C 键选择。复核后按回车键继续。按 Esc 关闭弹窗。进度自动保存在本机。')+
  txt('Fictional scenarios, policies, codes and amounts for play only. No insurance, medical, financial or legal advice.','案件、保单、编码及金额均为虚构，仅供娱乐，不构成保险、医疗、财务或法律建议。')
 }
@@ -315,7 +327,9 @@ function content(a,i){
   case 'queue':return [t('Shift queue','本班案件'),queue()]
   case 'record':return [t('Case file','理赔卷宗')+' #'+serial(s.history[i].id),record(i)]
   case 'book':return [t('Casebook','理赔卷宗'),book()]
-  case 'badges':return [t('Badges','勋章'),txt('Progress in this run','本局进度')+badges()]
+  case 'journal':return [Story.journalLabel(),Story.journal()]
+  case 'endings':return [Story.statsLabel(),Story.endings()]
+  case 'badges':return [t('Badges','勋章'),Story.collectionLink()+txt('Progress in this run','本局进度')+badges()]
   case 'stats':return [t('Desk report','核赔报告'),metrics()+cats.map(k=>{
    const list=s.history.filter(x=>CASES[x.id].cat===k)
    return `<div class="row"><span>${L(category[k])}</span>${list.filter(x=>x.correct).length} / ${list.length} ${t('correct','判对')}</div>`
@@ -328,9 +342,10 @@ function content(a,i){
   ].map(([a,b,c])=>btn(a,'<span>'+b+'</span><b>'+c+'</b>','row')).join('')+
   (soundFailed?txt('Sound unavailable. Enable it again to retry.','音效无法载入，可再次开启重试。'):'')+
   txt(saved?'Saved locally in this browser.':'Local storage unavailable.',saved?'已自动保存在本机浏览器。':'本机储存不可用。')+
-  btn('reset',icon('reset')+t('Restart this run','重新开始本局'),'danger')+
+  (!s.daily&&!atHome()?btn('home',icon('home')+t('Return to title','回到标题画面'),'secondary'):'')+
+  (s.daily||begun()?btn('reset',icon('reset')+t('Restart this run','重新开始本局'),'danger'):'')+
   txt('All members and policies are fictional. This is a game, not professional advice.','会员及条款均为虚构。仅供游戏娱乐，不构成专业意见。')]
-  case 'reset':return [t('Restart this run?','重新开始本局？'),txt('This erases your current run and its upgrades. Your other mode and best score are kept.','将清除本局进度和升级。另一模式及最高分将保留。')+btn('confirm',t('Restart','重新开始'),'danger')+btn('close',t('Cancel','取消'),'secondary')]
+  case 'reset':return [t('Restart this run?','重新开始本局？'),txt('This erases your current run and its upgrades. Your other mode, best score and endings are kept.','将清除本局进度和升级。保留另一模式、最高分及已解锁结局。')+btn('confirm',t('Restart','重新开始'),'danger')+btn('close',t('Cancel','取消'),'secondary')]
   case 'daily':
   case 'story': {
    const d=a==='daily',other=resume(a),same=mode===a&&other.seed===s.seed
@@ -390,7 +405,7 @@ function play(){
  a.play().catch(error=>{
   if(!sound||error.name==='AbortError')return
   sound=false;soundFailed=true;put('sound',false)
-  const button=$('header [data-a=sound]')
+  const button=$('header [data-a=sound],.homeTools [data-a=sound]')
   if(button){
    button.innerHTML=icon('mute',22)
    button.title=t('Sound unavailable · Retry','音效不可用 · 重试')
@@ -415,7 +430,7 @@ function celebrate(){
 }
 // Web Locks serializes competing writes across tabs on secure origins.
 // The revision comparison also protects older browsers from stale actions.
-const mutations=new Set(['hint','scan','buy','answer','next','confirm','pin','submit'])
+const mutations=new Set(['begin','hint','scan','buy','answer','next','confirm','pin','submit'])
 function dispatch(action){
  const verb=action.split(':')[0]
  if(!mutations.has(verb)&&!['sync','switch','toStory','rollover'].includes(verb))return run(action)
@@ -445,6 +460,12 @@ function run(action){
  }
  if(required())return
  if(mutations.has(a)&&expected!==diskVersion(mode)){panel('sync');return}
+ if(a==='home'&&!s.daily){close();browseTitle=true;render(true);return}
+ if(a==='begin'&&atHome()){
+   browseTitle=false
+   if(!begun()){s.started=true;if(!save())return}
+   render(true);return
+ }
  const focused=document.activeElement?.dataset.a
  if(a==='close'){close();return}
  if(a==='pin'||a==='submit'){
@@ -461,7 +482,7 @@ function run(action){
   if(a==='sound'){soundFailed=false;sound=!sound;put('sound',sound);play();if(!sound)$('#chime').pause()}
   if(a==='still'){still=!still;put('still',still)}
   render()
-  if(a==='language'&&s.phase==='result')announceReview()
+  if(a==='language'&&s.phase==='result'&&!atHome())announceReview()
   if(screen)panel(screen,i,true)
   else document.querySelector('[data-a="'+focused+'"]')?.focus({preventScroll:true})
   return
@@ -472,6 +493,7 @@ function run(action){
    render(true);return
  }
  if(a==='confirm'){
+   browseTitle=false
    s=s.daily?H.start(today(),true):H.start((s.seed+1)>>>0)
    close();if(save(true))render(true);return
  }
@@ -507,7 +529,7 @@ document.addEventListener('click',e=>{
      $('h1')?.focus({preventScroll:true})
      return
    }
-   lastNext=e.detail&&action.split(':')[0]==='next'?{time:e.timeStamp,x:e.clientX,y:e.clientY}:null
+   lastNext=e.detail&&['begin','next'].includes(action.split(':')[0])?{time:e.timeStamp,x:e.clientX,y:e.clientY}:null
    if(!modal.open)rememberOpener(button)
    dispatch(action)
  }
@@ -518,11 +540,12 @@ document.addEventListener('click',e=>{
 })
 modal.addEventListener('cancel',e=>{e.preventDefault();close()})
 document.addEventListener('keydown',e=>{
- if(!s||e.repeat||e.ctrlKey||e.altKey||e.metaKey||modal.open)return
+ if(!s||atHome()||e.repeat||e.ctrlKey||e.altKey||e.metaKey||modal.open)return
  if(s.phase==='play'&&/^[abcABC]$/.test(e.key)){e.preventDefault();dispatch('answer:'+'abc'.indexOf(e.key.toLowerCase()))}
  if(s.phase==='result'&&e.key==='Enter'&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();dispatch('next')}
 })
-if(typeof H!=='undefined'&&typeof item==='function'&&typeof icon==='function'&&
+if(typeof Story!=='undefined'&&getComputedStyle(document.documentElement).getPropertyValue('--story-ready')&&
+   typeof H!=='undefined'&&typeof item==='function'&&typeof icon==='function'&&
    typeof CASES!=='undefined'&&CASES.length===32&&getComputedStyle(document.documentElement).getPropertyValue('--bar')){
  restore(mode,true)
  render()
