@@ -18,6 +18,16 @@ async function open(browser,width,height,locale,reducedMotion='reduce'){
  p.on('pageerror',e=>errors.push(e.message))
  await p.goto(local)
  await p.evaluate(()=>document.fonts.ready)
+ const begin=p.locator('[data-a=begin]')
+ await begin.waitFor()
+ const box=await begin.boundingBox()
+ assert.ok(box.width>=44&&box.height>=44,'Start button must have a 44px target')
+ const small=await p.evaluate(()=>[...document.querySelectorAll('.landing button')].filter(el=>
+   el.offsetWidth&&(el.offsetWidth<44||el.offsetHeight<44)).map(el=>el.dataset.a))
+ assert.deepEqual(small,[],'Small title controls at '+width)
+ if(touch)await begin.tap()
+ else await begin.click()
+ await settled(p)
  await p.waitForSelector('.answer')
  return p
 }
@@ -30,6 +40,67 @@ const onScreen=p=>p.evaluate(()=>{
  return b.top>=0&&b.bottom<=innerHeight+1&&b.width>0
 })
 
+async function rapid(p,tap){
+ // Start the interval on input, not after the first paint and driver reply.
+ // Keep the actual event gap so a slow host cannot silently test two normal taps.
+ const trace=await p.evaluateHandle(()=>{
+  const events=[]
+  document.addEventListener('click',e=>{
+   events.push({time:e.timeStamp,x:e.clientX,y:e.clientY,target:e.target.closest('[data-a]')?.dataset.a})
+  },true)
+  return events
+ })
+ await Promise.all([tap(),p.waitForTimeout(135).then(tap)])
+ await settled(p)
+ const events=await trace.jsonValue()
+ await trace.dispose()
+ assert.ok(events.length,'No input received')
+ if(events.length>1){
+  const gap=events[1].time-events[0].time
+  assert.ok(gap<320,'Input gap exceeded double-tap guard: '+JSON.stringify(events))
+ }
+ return events
+}
+
+async function opening(browser){
+ const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'en-US',reducedMotion:'reduce'})
+ p.on('pageerror',e=>errors.push(e.message))
+ await p.goto(local)
+ await p.evaluate(()=>document.fonts.ready)
+ const start=p.locator('[data-a=begin]')
+ await start.waitFor()
+ for(const key of ['a','b','c'])await press(p,key)
+ assert.deepEqual(await brief(p),['play',0,70],'Keyboard cannot decide hidden claims')
+ assert.ok(await start.isVisible())
+ await p.locator('[data-a=endings]').focus()
+ await press(p,'Enter')
+ const clue=p.locator('dialog[open] summary').first()
+ await clue.focus()
+ await press(p,'Enter')
+ assert.ok(await clue.evaluate(el=>el.parentElement.open))
+ await press(p,'Escape')
+ assert.equal(await active(p),'endings')
+ await start.scrollIntoViewIfNeeded()
+ const rect=await start.boundingBox()
+ const tap=()=>p.touchscreen.tap(Math.round(rect.x+rect.width/2),Math.round(rect.y+rect.height/2))
+ const events=await rapid(p,tap)
+ assert.deepEqual(await brief(p),['play',0,70],'The second tap must not decide a claim '+JSON.stringify(events))
+ assert.equal(await p.locator('main .answer:visible').count(),3)
+ assert.equal(await p.locator('dialog[open]').count(),0)
+ await p.reload()
+ assert.equal(await p.locator('main .answer:visible').count(),3,'Opening only appears on fresh runs')
+ await p.locator('header [data-a=settings]').focus()
+ await press(p,'Enter')
+ await p.locator('dialog [data-a=home]').focus()
+ await press(p,'Enter')
+ assert.ok(await start.isVisible())
+ await start.focus()
+ await press(p,'Enter')
+ assert.equal(await p.locator('main .answer:visible').count(),3)
+ assert.ok(await p.evaluate(()=>document.activeElement.matches('h1')))
+ await p.close()
+}
+
 async function repeated(browser,width,height,locale,motion){
  const p=await open(browser,width,height,locale,motion)
  const small=await p.evaluate(()=>[...document.querySelectorAll('#app button')].filter(el=>
@@ -41,11 +112,8 @@ async function repeated(browser,width,height,locale,motion){
  const box=await next.boundingBox()
  const x=Math.round(box.x+box.width/2),y=Math.round(box.y+box.height/2)
  const tap=()=>width<880?p.touchscreen.tap(x,y):p.mouse.click(x,y)
- await tap()
- await p.waitForTimeout(135)
- await tap()
- await settled(p)
- assert.deepEqual(await brief(p),['play',1,73],[width,locale,motion].join(' '))
+ const events=await rapid(p,tap)
+ assert.deepEqual(await brief(p),['play',1,73],[width,locale,motion,JSON.stringify(events)].join(' '))
  await p.waitForTimeout(350)
  // On some devices the same spot lies outside the answer area. In that case
  // press an answer directly. In either case a deliberate choice must work.
@@ -126,6 +194,7 @@ async function panels(browser,locale){
  const b=await target.launch({executablePath,headless:true})
  try{
   console.log(target.name(),b.version())
+  await opening(b)
   for(const [w,h] of [[320,568],[844,390]])await aids(b,w,h)
   for(const locale of ['en-US','zh-CN'])await panels(b,locale)
   console.log('Keyboard, labels, evidence and status passed')

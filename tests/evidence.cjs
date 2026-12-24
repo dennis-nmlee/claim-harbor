@@ -19,7 +19,11 @@ async function test(){
  const b=await chromium.launch({executablePath,headless:true})
  try{
   const d=await b.newPage({viewport:{width:1440,height:900},locale:'en-US',reducedMotion:'reduce'})
+  d.on('pageerror',e=>errors.push(e.message))
   await d.goto(url)
+  await d.locator('[data-a=begin]').click()
+  await d.evaluate(()=>navigator.locks?.request('claim-harbor-save',()=>{}))
+  await d.locator('.answer').first().waitFor()
   await shot(d,'desk')
   const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'zh-CN',deviceScaleFactor:2,reducedMotion:'reduce'})
   p.on('pageerror',e=>errors.push(e.message))
@@ -27,9 +31,16 @@ async function test(){
   const tap=async a=>{
    await p.locator('dialog[open] [data-a="'+a+'"],body:not(:has(dialog[open])) #app [data-a="'+a+'"]').first().tap({timeout:4000})
    await p.evaluate(()=>navigator.locks?.request('claim-harbor-save',()=>{}))
-   if(a.startsWith('next'))await p.waitForTimeout(335)
+   if(a==='begin'||a.startsWith('next'))await p.waitForTimeout(335)
   }
   const state=()=>p.evaluate(()=>s)
+  await tap('language')
+  assert.equal(await p.locator('html').getAttribute('lang'),'en')
+  await shot(p,'title')
+  await tap('language')
+  assert.equal(await p.locator('html').getAttribute('lang'),'zh-CN')
+  await tap('begin')
+  assert.equal((await state()).started,true)
   assert.equal(E.length,7)
   const sample=H.start()
   assert.equal(H.act(sample,'pin',0),false)
@@ -43,6 +54,7 @@ async function test(){
    if(n%4!==3||n===31)continue
    const j=Math.floor(n/4),st=await state()
    assert.equal(st.phase,'break')
+   if(j===6)await shot(p,'chapter')
    const ok=j%2===0
    const docs=E[j].docs
    assert.equal(new Set(docs.flat()).size,8)
@@ -84,6 +96,8 @@ async function test(){
   }
   assert.equal((await state()).phase,'won')
   assert.equal((await state()).paid,3221)
+  assert.equal(H.finale(await state()),'archive')
+  await shot(p,'finale')
   assert.deepEqual(errors,[])
   console.log('Passed 42 document pairs, 7 saved side quests and a full Chinese touch campaign')
  }finally{await b.close()}

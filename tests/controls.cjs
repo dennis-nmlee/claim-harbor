@@ -11,7 +11,9 @@ const apple=process.env.BROWSER==="webkit"
 const save=(n,o)=>process.env.RESULTS_DIR&&writeFileSync(path.resolve(process.env.RESULTS_DIR,(apple?"webkit-":"")+n+'.json'),JSON.stringify(o,null,1))
 const actions=[],errs=[],cases=[],pairs=[],snap=structuredClone
 const before=[],breaks=[]
+let disclosures=0
 let game=H.start()
+game.started=true
 for(let j=0;j<32;j++){
  before.push(snap(game))
  H.act(game,'answer',H.order(game).indexOf(0))
@@ -36,13 +38,65 @@ async function audit(b,L){
  const is=async name=>assert.equal(await p.evaluate(()=>modal.open?screen:s.phase),name)
  const click=async (a,scope='',nth=0)=>{
   const obj=p.locator((scope?scope+' ':'')+'button[data-a="'+a+'"]:visible').nth(nth)
-  const meta=await obj.evaluate(e=>[e.getAttribute('aria-label')||e.innerText,e.closest('dialog')?screen:(e.closest('nav')?'nav':e.closest('header')?'header':s.phase),s.pos])
-  if(touch)await obj.tap();else await obj.click()
+  // Fast path for stable buttons. Send actual device events only after a
+  // center hit test, falling back to Playwright's automatic waits otherwise.
+  const meta=await obj.evaluate(e=>{
+   e.scrollIntoView({block:'nearest',behavior:'instant'})
+   const rect=e.getBoundingClientRect()
+   const x=Math.round(rect.left+rect.width/2),y=Math.round(rect.top+rect.height/2)
+   const stable=matchMedia('(prefers-reduced-motion: reduce)').matches
+   const hit=stable&&!e.disabled&&e.contains(document.elementFromPoint(x,y))
+   const context=e.closest('dialog')?screen:e.closest('nav')?'nav':e.closest('header')?'header':
+     document.body.classList.contains('atHome')?'home':s.phase
+   return {label:e.getAttribute('aria-label')||e.innerText,context,position:s.pos+1,x,y,hit}
+  })
+  if(meta.hit){
+   if(touch)await p.touchscreen.tap(meta.x,meta.y)
+   else await p.mouse.click(meta.x,meta.y)
+  }else if(touch)await obj.tap()
+  else await obj.click()
   await p.evaluate(()=>navigator.locks?.request('claim-harbor-save',()=>{}))
-  actions.push({lang,id:a,context:meta[1],label:meta[0],position:meta[2]+1})
+  actions.push({lang,id:a,context:meta.context,label:meta.label,position:meta.position})
  }
  const shut=async()=>{await click('close','.mtop');assert.equal(await p.locator('dialog[open]').count(),0)}
  const visit=async(a,expect=a,scope='nav')=>{await click(a,scope);await is(expect)}
+ const begin=async()=>{
+  assert.equal(await p.locator('body.atHome').count(),1)
+  await click('begin')
+  assert.equal(await p.locator('main .answer:visible').count(),3)
+  assert.equal((await state()).started,true)
+ }
+ // A native <summary> is also a control, independent of the button dispatcher.
+ const reveal=async item=>{
+  const summary=item.locator('summary')
+  if(touch)await summary.tap()
+  else await summary.click()
+  assert.ok(await item.evaluate(e=>e.open))
+  const clue=item.locator('p').last()
+  assert.ok(await clue.isVisible())
+  assert.ok((await clue.innerText()).trim())
+  disclosures++
+ }
+ for(const a of ['language','sound']){
+  await click(a,'.homeTools')
+  await click(a,'.homeTools')
+ }
+ for(const a of ['help','settings','daily']){
+  await visit(a,a,'')
+  await shut()
+ }
+ await visit('endings','endings','')
+ const stories=p.locator('dialog[open] details[data-story]')
+ assert.equal(await stories.count(),8)
+ for(const item of await stories.all()){
+  await reveal(item)
+  assert.equal(await item.locator('p').count(),1,'Locked endings show a clue only')
+ }
+ await shut()
+ await begin()
+ await visit('queue');await visit('journal','journal','.mbody')
+ await visit('endings','endings','.mbody');await shut()
+ await visit('badges');await visit('endings','endings','.mbody');await shut()
  // Header buttons with duplicate action IDs are independent physical targets.
  for(const idx of [0,1,2]){await click('stats','header',idx);await is('stats');await shut()}
  for(const [a,scope] of [['upgrades','header'],['help','header'],['settings','header'],['badges','nav'],['upgrades','nav'],['queue','nav'],['queue','main'],['book','nav']]){
@@ -61,6 +115,10 @@ async function audit(b,L){
  await visit('story');await click('switch','.mbody');assert.equal((await state()).daily,false)
  await click('hint','main');await click('scan','main')
  assert.equal(await p.locator('.answer:disabled').count(),1)
+ const progress=await state()
+ await visit('settings','settings','header');await click('home','.mbody')
+ await begin()
+ assert.deepEqual(await state(),progress)
  for(let j=0;j<32;j++){
   const c1=H.cases[j],pre=before[j]
   await set(pre)
@@ -99,6 +157,11 @@ async function audit(b,L){
  }
  for(const [j,br] of breaks.entries()){
   const ex=extras[j]
+  await set(br)
+  await visit('journal','journal','main')
+  assert.equal(await p.locator('.journal article').count(),j+1)
+  assert.equal(await p.locator('.journal article strong').count(),j)
+  await shut()
   for(let i=0;i<4;i++)for(let z=i+1;z<4;z++){
     await set(br);await visit('extra','extra','main')
     assert.equal(await p.locator('.mbody h3').first().innerText(),ex.title[L])
@@ -135,17 +198,32 @@ async function audit(b,L){
  }
  await set(before[31]);await click('answer:'+H.order(before[31]).indexOf(0),'main')
  await click('next','main');await is('won')
+ assert.equal(H.finale(await state()),'academy')
+ await visit('journal','journal','main');await shut()
+ await visit('endings','endings','main')
+ const earned=p.locator('dialog[open] details[data-story=academy]')
+ await reveal(earned)
+ assert.equal(await earned.locator('p').count(),2,'Earned ending reveals its epilogue')
+ await shut()
+ const finished=await state()
+ await visit('settings','settings','header');await click('home','.mbody')
+ await click('begin');await is('won')
+ assert.deepEqual(await state(),finished)
  await visit('book','book','main');await shut()
  await visit('badges');await shut()
  await visit('reset','reset','main');await click('confirm','.mbody');await is('play')
  assert.equal((await state()).history.length,0)
+ assert.ok(await p.locator('[data-a=endings]').innerText().then(s=>s.includes('1/8')))
  await p.emulateMedia({reducedMotion:'no-preference'})
+ await begin()
+ await p.waitForTimeout(335)
  await click('answer:'+await p.evaluate(()=>H.order(s).indexOf(0)),'main')
  await p.waitForTimeout(2550)
  assert.equal(await p.locator('#fx i').count(),0)
  // Cleanly blocked storage exercises fallback, using a fresh document.
  await p.addInitScript(()=>{Object.defineProperty(window,'localStorage',{get:()=>{throw new Error('storage blocked')}})})
  await p.reload()
+ await begin()
  await visit('daily');await click('switch','.mbody');await visit('story');await click('switch','.mbody')
  assert.ok(await p.locator('[role=alert]').count())
  save('controls',actions);save('answers',cases);save('evidence',pairs)
@@ -159,8 +237,9 @@ try{
  assert.deepEqual(errs,[])
  assert.equal(cases.length,192);assert.equal(pairs.length,84)
  const ids=new Set(actions.map(x=>x.id))
- console.log({clicksAndTaps:actions.length,ids:ids.size,verbs:new Set([...ids].map(x=>x.split(':')[0])).size,answers:cases.length,pairs:pairs.length})
- assert.equal(ids.size,75)
+ console.log({clicksAndTaps:actions.length,disclosures,ids:ids.size,verbs:new Set([...ids].map(x=>x.split(':')[0])).size,answers:cases.length,pairs:pairs.length})
+ assert.equal(disclosures,18)
+ assert.equal(ids.size,79)
  console.log([...ids].sort().join(' '))
 }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

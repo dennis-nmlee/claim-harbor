@@ -110,6 +110,21 @@ async function session(browser, width, height, locale, blocked = false) {
     assert.deepEqual(await state(), before, 'State changed on reload')
     assert.equal(await localeIndex(), language)
   }
+  async function begin() {
+    await layout('story opening')
+    assert.ok(await (await find('begin')).isVisible())
+    assert.equal(await page.locator('.answer:visible').count(), 0)
+    await press('begin')
+    await page.locator('main .answer').first().waitFor()
+    const initial = await state()
+    assert.equal(initial.started, true)
+    assert.equal(initial.history.length, 0)
+    assert.deepEqual(initial.route, [])
+    if (!blocked) {
+      await reload()
+      assert.equal(await page.locator('main .answer:visible').count(), 3, 'First claim resumes')
+    }
+  }
   async function claim(correct = true) {
     const data = await state(), c = H.current(data), lang = await localeIndex()
     assert.equal(data.phase, 'play')
@@ -127,7 +142,8 @@ async function session(browser, width, height, locale, blocked = false) {
     assert.ok((await page.locator('main .outcome').textContent()).includes(c.why[lang]))
     await layout('result ' + (data.deck[data.pos] + 1))
   }
-  return { page, context, state, localeIndex, press, dialog, panel, close, act, claim, reload, layout, find }
+  await begin()
+  return { page, context, state, localeIndex, press, dialog, panel, close, act, claim, reload, layout, find, begin }
 }
 
 const purchased = new Set()
@@ -171,6 +187,8 @@ async function campaign(ui, priorities) {
   }
   const win = await state()
   assert.equal(win.phase, 'won')
+  assert.deepEqual(H.path(win), [0, 1, 2, 0, 1, 2, 0])
+  assert.equal(H.finale(win), 'harbor')
   assert.equal(win.right, 32)
   assert.equal(win.paid, H.cases.reduce((v, c) => v + c.paid, 0))
   assert.equal(win.coins + win.used, win.earned)
@@ -195,6 +213,11 @@ async function startOver(ui) {
   assert.equal(fresh.paid, 0)
   assert.deepEqual(fresh.owned, [])
   await ui.reload()
+  if (!fresh.daily) await ui.begin()
+  else {
+    assert.equal(await ui.page.locator('[data-a="begin"]:visible').count(), 0)
+    assert.equal(await ui.page.locator('.answer:visible').count(), 3)
+  }
 }
 
 async function desktop(browser) {
@@ -262,6 +285,7 @@ async function desktop(browser) {
     if (after.phase === 'break') await act('next:1')
   }
   assert.equal((await state()).phase, 'lost')
+  assert.equal(H.finale(await state()), 'apprentice')
   assert.equal((await state()).trust, 0)
   await layout('loss')
   await reload()
@@ -353,13 +377,14 @@ async function fallback(browser) {
   await ui.context.close()
 
   const narrow = await session(browser, 360, 640, 'en-US')
+  const firstFile = { ...H.start(), started: true }
   await narrow.act('hint')
   await narrow.page.evaluate(() => localStorage.setItem('harbor-story', '{'))
   await narrow.page.reload()
-  assert.deepEqual(await narrow.state(), H.start())
+  assert.deepEqual(await narrow.state(), firstFile)
   await narrow.page.evaluate(() => localStorage.setItem('harbor-story', JSON.stringify({ ...s, pos: 99 })))
   await narrow.page.reload()
-  assert.deepEqual(await narrow.state(), H.start())
+  assert.deepEqual(await narrow.state(), firstFile)
   await narrow.layout('corrupt save recovery')
   await narrow.act('hint')
   const story = await narrow.state()

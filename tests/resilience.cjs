@@ -37,9 +37,15 @@ async function press(p, action) {
     '"],body:not(:has(dialog[open])) #app [data-a="' + action + '"]').first().click()
   // The driver can return before the click's cross-tab write acquires its lock.
   await p.evaluate(() => navigator.locks?.request('claim-harbor-save', () => {}))
+  // A deliberate next choice must be outside the 320 ms double-tap guard.
+  if (action === 'begin' || action.startsWith('next')) await p.waitForTimeout(335)
 }
 const startDaily = async p => { await press(p, 'daily'); await press(p, 'switch') }
-const restart = async p => { await press(p, 'reset'); await press(p, 'confirm') }
+async function restart(p) {
+  await press(p, 'reset')
+  await press(p, 'confirm')
+  if (!(await state(p)).daily) await press(p, 'begin')
+}
 async function answer(p, correct = true) {
   const slot = H.order(await state(p)).indexOf(correct ? 0 : 1)
   await press(p, 'answer:' + slot)
@@ -56,6 +62,7 @@ async function open(ctx) {
   const p = await ctx.newPage()
   await p.clock.setFixedTime(before)
   await p.goto('http://127.0.0.1:' + server.address().port + '/')
+  if (await p.locator('[data-a=begin]').isVisible()) await press(p, 'begin')
   await p.locator('.answer').first().waitFor()
   return p
 }
@@ -234,14 +241,37 @@ async function recovery(ctx) {
   assert.deepEqual(await state(p), recovered)
 }
 
+// Recreate a pre-Story save. Older clients persisted only the latest plan.
+async function resumeLegacy(ctx) {
+  const p = await open(ctx)
+  await finish(p, 9)
+  const legacy = await state(p)
+  delete legacy.route
+  delete legacy.started
+  await p.evaluate(saved => localStorage.setItem('harbor-story', JSON.stringify(saved)), legacy)
+  await p.reload()
+  await p.locator('main .answer').first().waitFor()
+  const resumed = await state(p)
+  assert.deepEqual(resumed.history, legacy.history)
+  assert.deepEqual(H.path(resumed), [-1, 0])
+  await finish(p, 3)
+  await press(p, 'next:2')
+  await p.reload()
+  const latest = await state(p)
+  assert.equal(latest.pos, 12)
+  assert.deepEqual(latest.route, [-1, 0, 2])
+  assert.equal(H.valid(latest), true)
+  assert.deepEqual(latest, await stored(p))
+}
+
 async function faults(ctx) {
   const initial = await open(ctx)
   await finish(initial, 4)
   const checkpoint = await state(initial)
   assert.equal(checkpoint.phase, 'break')
   const storageState = await ctx.storageState()
-  for (const file of ['icons.js', 'art.js', 'cases.js', 'engine.js', 'game.js', 'extras.js',
-    'style.css', 'assets/faces.webp', 'assets/harbor.webp', 'assets/stamp.wav']) {
+  for (const file of ['icons.js', 'art.js', 'cases.js', 'engine.js', 'game.js', 'extras.js', 'story.js',
+    'style.css', 'story.css', 'assets/faces.webp', 'assets/harbor.webp', 'assets/scenes.webp', 'assets/stamp.wav']) {
     // Every failure starts from a real checkpoint and a cold browser cache.
     const isolated = await ctx.browser().newContext({ storageState, locale: 'en-US',
       reducedMotion: 'reduce', viewport: initial.viewportSize() })
@@ -318,7 +348,8 @@ async function main() {
       ['CH-04 expired tab resumes current progress', expiredTab],
       ['CH-05 date-scoped Daily best', dailyRecords],
       ['CH-13 corrupt primary and valid backup', recovery],
-      ['CH-09 ten resource failures and recovery', faults]
+      ['Story migration preserves known choices and history', resumeLegacy],
+      ['CH-09 thirteen resource failures and recovery', faults]
     ]
     const failed = []
     for (const [label, check] of checks) {

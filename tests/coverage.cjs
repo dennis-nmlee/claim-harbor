@@ -9,7 +9,7 @@ const dict=new Map()
 async function collect(p,pass){
  for(const row of await p.coverage.stopJSCoverage()){
   const file=row.url.split('/').pop()
-  if(!['engine.js','icons.js','game.js','art.js','cases.js','extras.js'].includes(file))continue
+  if(!['engine.js','icons.js','game.js','art.js','cases.js','extras.js','story.js'].includes(file))continue
   for(const fn of row.functions){
    const {startOffset:start,endOffset:end,count}=fn.ranges[0]
    if(start===0&&!fn.functionName)continue
@@ -30,6 +30,10 @@ async function test(){
    Object.defineProperty(window,'localStorage',{get(){throw new Error('storage disabled')}})
  })
  await p.goto(src)
+ await p.locator('[data-a=endings]').first().click()
+ await p.keyboard.press('Escape')
+ await p.locator('[data-a=begin]').click()
+ await p.evaluate(()=>navigator.locks?.request('claim-harbor-save',()=>{}))
  await p.locator('header [data-a=help]').click()
  await p.keyboard.press('Escape')
  if(pass==='fallback'){
@@ -42,6 +46,7 @@ async function test(){
   for(const a of ['stats','queue','book','badges','daily','settings','help','upgrades']){run(a);run('close')}
   run('language');run('language')
   run('settings');run('still');run('still');run('close')
+  if(!daily){run('settings');run('home');run('begin')}
   run('sound');run('sound')
   run('hint');run('scan')
   for(let j=0;j<s.deck.length;j++){
@@ -54,6 +59,7 @@ async function test(){
    run('next')
    if(s.phase==='break'){
     if(!daily){
+     run('queue');run('journal');run('endings');run('close')
      run('extra');run('pin:0');run('pin:1');run('submit');run('close')
      if(!H.valid(s))throw Error('rejected side puzzle')
     }
@@ -62,7 +68,9 @@ async function test(){
   }
   run('stats');run('close')
   run('badges');run('close')
+  if(!daily){run('journal');run('close');run('endings');run('close')}
   run('reset');run('confirm')
+  if(!daily)run('begin')
  },pass==='daily')
  // Simulate a browser that exposes the lock manager but denies access.
  if(pass==='daily')await p.evaluate(()=>{
