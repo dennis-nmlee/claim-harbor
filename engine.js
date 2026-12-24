@@ -46,7 +46,7 @@ const H = ((cases) => {
   const crewTarget=s=>s.daily?3:4
   const scanUpgrade={pay:0,terms:5,integrity:3,review:7}
   const freeScan=s=>owns(s,scanUpgrade[current(s).cat])
-  const freeHint=s=>owns(s,5)||(owns(s,1)&&current(s).cat==='terms')
+  const freeHint=s=>(!s.daily&&s.pos<4)||owns(s,5)||(owns(s,1)&&current(s).cat==='terms')
   const correctToday=s=>s.history.slice(s.pos-s.pos%4).filter(x=>x.correct).length
   const packetIndex=s=>Math.floor(s.pos/4)
   const papers=s=>shuffle([0,1,2,3],random((Math.imul(s.seed+315,24751)^Math.imul(s.pos,45247))>>>0))
@@ -110,6 +110,9 @@ const H = ((cases) => {
       (u.need<0||owns(s,u.need))&&!futureOnly(s,i)
   }
   function award(s,n){s.coins+=n;s.earned+=n}
+  // Cross-checks are optional. A submitted pair can never be paid twice.
+  const slipCount=p=>p<4?0:p<12?4:p<24?5:6
+  const slips=s=>shuffle(Array.from({length:slipCount(s.pos)},(_,i)=>i),random(Math.imul(s.seed+37,17623)^Math.imul(71+s.pos,53639)))
   function act(s,action,i) {
     if(s.phase==='won'||s.phase==='lost')return false
     if(s.phase==='break'&&!s.daily&&!s.packets[packetIndex(s)]){
@@ -159,6 +162,25 @@ const H = ((cases) => {
       return true
     }
     if(s.phase!=='play')return false
+    if(!s.daily&&s.pos>=4&&!s.checks?.[s.pos]){
+      if(action==='mark'&&Number.isInteger(i)&&i>=0&&i<slipCount(s.pos)){
+        const marks=s.marks||[],k=marks.indexOf(i)
+        if(k!==-1)marks.splice(k,1)
+        else if(marks.length<2)marks.push(i)
+        else return false
+        s.marks=marks
+        return true
+      }
+      if(action==='verify'&&s.marks?.length===2){
+        const correct=s.marks.every(x=>x<2)
+        const gain=correct?Math.min(2,100-s.trust):0
+        s.checks??=Array(32).fill(null)
+        s.checks[s.pos]={ids:s.marks,correct,gain}
+        delete s.marks
+        s.trust+=gain
+        return true
+      }
+    }
     if(action==='hint'&&!s.hinted){s.hinted=true;return true}
     if(action==='scan'&&s.removed<0&&(freeScan(s)||s.focus>0)){
       if(!freeScan(s))s.focus--
@@ -176,10 +198,11 @@ const H = ((cases) => {
       s.right++
       s.trust=Math.min(100,s.trust+3+(c.cat==='terms'&&owns(s,1)?2:0)+(c.cat==='integrity'&&owns(s,7)?5:0))
     }else{
-      s.trust=Math.max(0,s.trust-17+(c.cat==='review'&&owns(s,2)?8:0)+(s.guard?7:0))
+      s.trust=Math.max(0,s.trust-(!s.daily&&s.pos<4?7:17-(c.cat==='review'&&owns(s,2)?8:0)-(s.guard?7:0)))
       s.guard=false
     }
     // Independent final review corrects mistakes before any disbursement.
+    delete s.marks
     s.paid+=c.paid;s.score+=points;award(s,coins)
     s.history.push({id:s.deck[s.pos],choice,correct,points,coins,trust:s.trust-old,scan:s.removed>=0,hint:s.hinted})
     s.phase='result'
@@ -191,6 +214,12 @@ const H = ((cases) => {
   function valid(s){
     if(!s||s.v!==1||typeof s.daily!=='boolean'||!Number.isSafeInteger(s.seed)||s.seed<0||
        !['play','result','break','won','lost'].includes(s.phase))return false
+    const pair=(arr,p)=>Array.isArray(arr)&&arr.length<=2&&new Set(arr).size===arr.length&&
+      arr.every(i=>Number.isInteger(i)&&i>=0&&i<slipCount(p))
+    if(s.checks!==undefined&&(s.daily||!Array.isArray(s.checks)||s.checks.length!==32||
+       !s.checks.every((c,p)=>c===null||c&&p>=4&&p<=s.pos&&pair(c.ids,p)&&c.ids.length===2&&
+         c.correct===c.ids.every(id=>id<2)&&Number.isInteger(c.gain)&&c.gain>=0&&c.gain<=(c.correct?2:0))))return false
+    if(s.marks!==undefined&&(s.daily||s.phase!=='play'||s.pos<4||s.checks?.[s.pos]||!pair(s.marks,s.pos)))return false
     const docs=a=>Array.isArray(a)&&a.length<=2&&new Set(a).size===a.length&&a.every(i=>[0,1,2,3].includes(i))
     if(!docs(s.pins)||!Array.isArray(s.packets)||s.packets.length!==7||
        !s.packets.every(x=>x==null||docs(x.ids)&&x.ids.length===2&&x.correct===x.ids.every(i=>i<2)))return false
@@ -244,6 +273,6 @@ const H = ((cases) => {
     return (s.phase!=='break'||(s.pos%4===3&&s.pos<s.deck.length-1))&&(s.phase!=='won'||s.pos===s.deck.length-1)&&
       (s.phase==='result'||(s.phase==='lost')===(s.trust===0))
   }
-  return {start,act,cases,upgrades,order,current,price,owns,canBuy,futureOnly,crewTarget,valid,freeScan,freeHint,correctToday,papers,packetIndex,path,storyStats,finale}
+  return {start,act,cases,upgrades,order,current,price,owns,canBuy,futureOnly,crewTarget,valid,freeScan,freeHint,correctToday,papers,packetIndex,path,storyStats,finale,slips,slipCount}
 })(typeof module==='undefined'?(typeof CASES==='undefined'?[]:CASES):require('./cases.js'))
 if(typeof module!=='undefined')module.exports=H

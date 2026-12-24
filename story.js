@@ -36,12 +36,12 @@ const Story=(()=>{
   [20,['Eight matching numbers','八个相同的号码'],
    ['You flag eight matching receipts for individual checks. Sam asks if his file is safe.','你把八张雷同的收据送交逐一核查。山姆来问自己的案子还在不在。'],
    ['Your reviewer reopens eight matching receipts. Sam worries that one number could erase his visit.','复核员重查八张雷同的收据。山姆担心一个号码会抹掉自己的就诊记录。'],
-   ['June’s deadline passed without a referral. Her denial letter is back on your desk.','琼错过了补件期限。她的拒赔通知书又回到了你桌上。'],
+   ['June is at the hearing room door. Her blue envelope has a date the kiosk never recorded.','琼站在听证室门口。蓝信封上的日期，在自助机里没有记录。'],
    [['Walk members through appeals','讲解申诉流程'],['Review the invoice sequence','检查发票编号顺序'],['Set up an appeals pair','成立双人申诉组']]],
   [24,['The blue envelope returns','蓝信封回来了'],
    ['June brings the dated referral. You reopen her file and the $140 is paid.','琼带来了注明日期的转诊单。你重开了她的案件，赔付了 $140。'],
    ['An appeal reviewer spots the date you missed. June’s $140 is paid before the bank closes.','申诉复核员发现了你漏看的日期。银行关门前，琼收到了 $140。'],
-   ['The ferry horn sounds twice. All sailings are suspended. Four claims remain.','渡轮汽笛响了两声。全线停航，还剩最后四案。'],
+   ['The ferry horn sounds twice. The line is closed. Four files stand between you and the hearing’s final verdict.','汽笛响了两声，渡轮停航。听证组即将公布裁决，你还有最后四案。'],
    [['Staff the storm hotline','值守风暴热线'],['Check every exception','核对每条例外条款'],['Bring in the reserve team','调入后备团队']]]
  ]
  // The next shift reports how yesterday's choice affected residents.
@@ -86,6 +86,7 @@ const Story=(()=>{
    ['Trust reaches zero on or after the 16th decision.','从第 16 次判断起，信任降至零。']]
  }
  const keys=Object.keys(finales)
+ if(typeof Plot!=='undefined')keys.forEach((id,i)=>finales[id][2]=Plot.endings[i])
  const seen=id=>read('ending-'+id)===true
  const tally=()=>keys.filter(seen).length
  function collect(){
@@ -107,12 +108,12 @@ const Story=(()=>{
     <main class="welcome">
      <div class="wordmark">${item('logo',78)}<strong>${t('Claim','理赔')} <em>${t('Harbor','港湾')}</em></strong></div>
      <article class="coverCard">
-      ${scene(done()&&resume?3:0)}
+      ${Desk.styling()?Desk.frame(done()&&resume?keys.indexOf(H.finale(s))+1:0,true):scene(done()&&resume?3:0)}
       <div class="welcomeCopy">
        <span class="overline">${icon('shield',17)}${t('Health insurance story','健康保险故事模式')}</span>
        <h1>${title()}</h1>
        <p>${resume?(done()?L(finales[H.finale(s)][1]):dayName()+' · '+shift()+' · '+s.history.length+'/32'):
-        t('You lead a health insurer’s new island desk. A storm is coming. Settle claims and keep the town’s trust through eight shifts.','你负责保险公司新设的海岛理赔服务台。风暴将至，即使渡轮停航，你也要带领团队守住居民的信任，完成八个班次。')}</p>
+        t('Eight shifts to save an island claims desk. When letters start disappearing, the date on a single envelope could change everything.','你有八个班次保住海岛理赔站。信件接连失踪，一个信封上的日期可能改变一切。')}</p>
        ${resume?'':`<div class="firstVoice">${face(0,38)}<span>${t('“I took two ferries just to ask about a bill.”','“为问一张账单，我得坐两趟船。”')} <b>${t('Mia','米娅')}</b></span></div>`}
        ${btn('begin',go+icon('arrow',24),'goStory')}
        <div class="morePlay">${btn('daily',item('daily',29)+t('Daily','每日挑战'),'sidePlay')}${btn('endings',item('trophy',28)+statsLabel(),'sidePlay')}</div>
@@ -131,7 +132,7 @@ const Story=(()=>{
   const effects=[s.trust===100?t('Trust full · Outreach still counts','信任已满 · 仍计入社区服务'):t('+'+Math.min(6,100-s.trust)+' trust now','立即恢复 '+Math.min(6,100-s.trust)+' 点信任'),t('+15 coins for 3 or 4 correct next shift','下一班判对至少 3 案得 15 金币'),t('+1 scan next shift','下一班额外获得 1 次扫描')]
   return `<section class="summary paper chapter">
     <div class="chapterBody">
-     ${scene([0,1,0,1,2,1,2][j])}
+     ${Desk.hasFilm()?Desk.frame(j*16+15):scene([0,1,0,1,2,1,2][j])}
      <div class="chapterCopy">
       <div class="overline">${dayName()} · ${H.correctToday(s)}/4 ${t('correct','判对')} ${s.bonus?badge('coin','+'+s.bonus):''} ${s.healed?badge('heart','+'+s.healed):''}</div>
       <h1>${L(ch[1])}</h1>
@@ -158,7 +159,7 @@ const Story=(()=>{
   const goodbye=win?(s.history[31].correct?t('Mia smiles. “That’s what I got, too.”','米娅笑了。“我也算出了这个数。”'):t('A reviewer corrects the amount and calls her back.','复核员更正金额，给她回了电话。')):''
   return `<section class="summary paper finale" data-ending="${id}">
     <div class="chapterBody">
-     ${scene(win?3:id==='apprentice'?1:2)}
+     ${Desk.styling()?Desk.frame(keys.indexOf(id)+1,true):scene(win?3:id==='apprentice'?1:2)}
      <div class="chapterCopy">
       <div class="overline">${item(entry[0],28)}${win?t('All 8 shifts complete','八个班次全部完成'):t('Trust ran out · Day '+day(),'信任耗尽 · 第 '+day()+' 天')}</div>
       <h1>${L(entry[1])}</h1>
@@ -181,7 +182,7 @@ const Story=(()=>{
     const [symbol,name,epilogue,condition]=finales[id],found=seen(id)
     return `<details class="${found?'found':'sealed'}" data-story="${id}">
      <summary>${found?item(symbol,33):icon('lock',22)}<span>${found?L(name):t('Ending '+(i+1),'结局 '+(i+1))}</span>${icon('right',18)}</summary>
-     ${found?'<p>'+L(epilogue)+'</p>':''}<p>${L(condition)}</p></details>`
+     ${found?(Desk.styling()?Desk.frame(i+1,true):'')+'<p>'+L(epilogue)+'</p>':''}<p>${L(condition)}</p></details>`
    }).join('')}</div>`
  }
  function journal(){
