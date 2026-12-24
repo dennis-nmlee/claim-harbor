@@ -90,3 +90,30 @@ At midnight UTC the old challenge closes. Use the date-change panel to start or 
 All members, policies, codes and amounts are fictional. Upgrades simulate assistance with local rules. For entertainment only. No insurance, medical, financial or legal advice.
 
 会员、保单、编码及金额均为虚构。升级通过本地规则模拟辅助功能。游戏仅供娱乐，不构成保险、医疗、财务或法律建议。
+
+## Story outcomes · 故事结局
+
+**Spoilers below · 以下内容含剧透**
+
+A shift closes after four reviews. The seven interludes revisit a resident from that day. If you missed that file, you see what the reviewer had to do. Each of the three work plans has a different consequence the following morning, for 21 possible follow-ups. The selected plan also sets the shift benefit. The morning notes and the ending never override policy decisions. In a completed run, the reviewed total is $3,221 regardless of your strategy.
+
+每班完成四案复核后，前七次换班会交代一名居民的后续经历。如果该案判错，你将读到复核员如何补救。每晚有三种安排，对应下一班的加成和共 21 段不同的后续情节。工作重点与结局均不改变条款。完成全部案件后，不同策略的复核赔款总额均为 $3,221。
+
+The first matching row applies after the final review. Reaching zero trust ends the run immediately after that file’s review, even on case 32. Getting the highest score is never required. Daily has its own two-shift results screen.
+
+复核后按下表顺序判定，只触发第一项符合条件的结局。即使是第 32 案，信任归零仍会在复核后结束本局。高分并非解锁条件。每日挑战有独立的两班结算画面。
+
+| Ending · 结局 | Conditions · 条件 |
+| --- | --- |
+| A light across the bay · 海湾两岸的灯 | Finish with 85+ trust, 29+ correct, 5+ puzzles solved and all three priorities represented. 通关，信任 ≥85、判对 ≥29、解开拼图 ≥5，三种工作重点都选过。 |
+| The eighth receipt · 第八张收据 | Finish with 4+ puzzles solved and 6+ correct integrity cases. 通关，解开拼图 ≥4、判对异常核查案 ≥6。 |
+| The pier stays open · 码头服务台 | Finish with 4+ outreach choices and 65+ trust. 通关，社区服务 ≥4 次，信任 ≥65。 |
+| A training desk · 新人的第一课 | Finish with 4+ quality choices and 26+ correct. 通关，质量挑战 ≥4 次，判对 ≥26。 |
+| Two sets of keys · 两串钥匙 | Finish with 4+ teamwork choices and 4+ upgrades. 通关，双人复核 ≥4 次，升级 ≥4 项。 |
+| The morning ferry · 早班船 | Any other finish with trust remaining. 其他保住信任的通关情况。 |
+| Back to the training room · 回到培训室 | Trust runs out on files 1–15. 第 1 至 15 案信任归零。 |
+| The relief shift · 交班时刻 | Trust runs out on files 16–32. 第 16 至 32 案信任归零。 |
+
+**Saves.** Older games saved only the current shift’s priority. The journal leaves any missing choices uncounted. Restarting one mode preserves the other mode, personal bests and the ending collection. All progress lives in this browser. Clearing site data clears it. Blocked storage limits progress to the open tab.
+
+**存档。** 旧版只保存当前班次的工作重点，无法还原的历史选择不计入结局。重开一种模式会保留另一模式、最佳成绩和结局收藏。进度保存在本机浏览器，清除网站数据后进度将丢失。禁用储存时仅在当前标签页保留。
