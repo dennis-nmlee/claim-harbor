@@ -34,12 +34,12 @@ const callbacks=[
   [24,'June brings','An appeal reviewer','琼带来','申诉复核员']
 ]
 const mixed=[0,1,2,0,1,2,0]
-function checkpoint(branch,stopAtBreak=-1,miss=-1){
+function checkpoint(branch,stopAtBreak=-1,miss=-1,lateFailure=false){
   const game=H.start(17)
   game.started=true
   const plan={community:0,academy:1,crew:2,relief:2}[branch]
   const packetCount={beacon:5,archive:4}[branch]||0
-  const failAfter={apprentice:0,relief:10}[branch]??Infinity
+  const failAfter=lateFailure?26:({apprentice:0,relief:10}[branch]??Infinity)
   const move=(a,i)=>assert.ok(H.act(game,a,i),branch+' '+a)
   while(game.phase!=='won'&&game.phase!=='lost'){
     assert.ok(H.valid(game))
@@ -187,12 +187,16 @@ async function test(browser,locale){
       const article=modal.locator('.journal article').nth(day)
       assert.ok((await article.locator('p').innerText()).startsWith(line))
       assert.equal((await article.locator('strong').innerText()).trim(),actions[plan])
-      const followUp=await article.locator('small').innerText()
-      assert.ok(followUp.length>9)
-      responses.add(followUp)
+      // Journal records the choice at once but must not pre-empt the next resident.
+      assert.equal(await article.locator('small').count(),0)
       await tap('close')
       await tap('answer:'+H.order(run).indexOf(0))
-      assert.equal((await text('.afterShift')).trim(),followUp)
+      const followUp=(await text('.afterShift')).trim()
+      assert.ok(followUp.length>9)
+      responses.add(followUp)
+      await tap('queue');await tap('journal')
+      assert.equal(await article.locator('small').innerText(),followUp)
+      await tap('close')
     }
   }
   assert.equal(responses.size,21)
@@ -235,6 +239,23 @@ async function test(browser,locale){
     assert.equal(await modal.locator('.journal article strong').count(),after.route.length)
     await tap('close')
   }
+  // Running out on the 32nd decision still settles the last bill, but
+  // must not show the win banner or pre-announce a successful opening.
+  const late=checkpoint('relief',-1,-1,true)
+  await load(late.before)
+  assert.equal(late.before.history.length,31)
+  await tap('answer:'+late.input)
+  assert.equal((await state()).trust,0)
+  assert.ok(!(await text('.departing figcaption')).includes(zh?'你来摇':'you ring it'))
+  await tap('next')
+  assert.deepEqual(await state(),late.after)
+  assert.equal(await p.locator('.summary.finale').getAttribute('data-ending'),'relief')
+  assert.match(await text('.summary.finale .overline'),zh?/信任耗尽/:/Trust ran out/i)
+  assert.match(await text('.summary.finale .chapterCopy p'),/\$320/)
+  await p.reload()
+  assert.deepEqual(await state(),late.after)
+  assert.deepEqual(await collection(),unlocked)
+  await load(checkpoint('beacon').after)
   await tap('settings');await tap('home')
   assert.match(await text('[data-a=begin]'),zh?/查看本局结局/:/View my ending/)
   assert.match(await text('[data-a=endings]'),/8\/8/)
@@ -254,7 +275,8 @@ async function test(browser,locale){
   console.log(locale,'opening, mode switch, legacy save, 21 choices, journal, eight endings, gallery and restart passed')
 }
 
-;(async()=>{
+module.exports={checkpoint,branches}
+if(require.main===module)(async()=>{
   const browser=await target.launch({executablePath,headless:true})
   try{
     console.log(target.name(),browser.version())

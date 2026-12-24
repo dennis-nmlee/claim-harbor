@@ -33,7 +33,14 @@ async function audit(b,L){
  await p.evaluate(()=>document.fonts.ready)
  const set=async state=>{
   assert.ok(H.valid(state))
-  await p.evaluate(input=>{if(modal.open)close();s=input;mode=s.daily?'daily':'story';save();render();window.scrollTo(0,0)},state)
+  // Loading an independent branch is equivalent to a fresh page load. Never
+  // carry a tap from the other timeline into this one. Normal transitions
+  // retain their guard, exercised with real repeated taps in desk-safety.
+  await p.evaluate(input=>{
+    if(modal.open)close()
+    transition=null
+    s=input;mode=s.daily?'daily':'story';save();render();window.scrollTo(0,0)
+  },state)
  }
  const state=()=>p.evaluate(()=>s)
  const is=async name=>assert.equal(await p.evaluate(()=>modal.open?screen:s.phase),name)
@@ -188,6 +195,7 @@ async function audit(b,L){
     }
     await set(pre)
   }
+  assert.equal(await p.locator('.hintText small').textContent(),j<4?['Free','免费'][L]:['−30 pts','−30 分'][L])
   await click('hint','main')
   assert.ok((await p.locator('.tip').innerText()).includes(c1.hint[L]))
   await click('scan','main')
@@ -199,7 +207,7 @@ async function audit(b,L){
     assert.equal(await p.locator('.answer span').nth(i).textContent(),c1.choices[id][L])
     await click('answer:'+i,'main')
     const post=await state()
-    assert.equal(post.phase,'result');
+    assert.equal(post.phase,'result',lang+' file '+(j+1)+' choice '+i)
     assert.equal(post.trust,Math.min(100,pre.trust+(id===0?3:j<4?-7:-17)))
     assert.equal(post.score-pre.score,id===0?100+Math.min(5,j)*10:0)
     assert.equal(post.coins-pre.coins,id===0?j>=2?13:10:2);assert.equal(post.paid-pre.paid,amount)
@@ -211,6 +219,9 @@ async function audit(b,L){
     assert.equal(await p.locator('.outcome strong').textContent(),c1.choices[0][L])
     assert.equal(await p.locator('.outcome p').last().textContent(),c1.why[L])
     assert.equal(await p.locator('.recap b').textContent(),'$'+amount)
+    const verdict=amount?['Paid now','本次赔付']:j===8?['Declined','拒赔']:['Pending','待处理']
+    assert.equal(await p.locator('.recap>span').textContent(),verdict[L]+' $'+amount)
+    assert.equal(await p.locator('.rewards [aria-label]').count(),3)
     assert.ok(H.valid(post))
     cases.push({id:j+1,lang,button:'ABC'[i],choice:c1.choices[id][L],correct:id===0,review:c1.choices[0][L],paid:amount,status:'PASS'})
   }
