@@ -61,7 +61,7 @@ const Desk=(()=>{
   if(!hasPapers())return ''
   const p=Receipts[s.pos],check=s.checks?.[s.pos],selected=check?check.ids:s.marks||[]
   const result=check?`<div tabindex="-1" id="receiptResult" class="paperResult">
-   <b>${check.correct?t('Verified · +'+check.gain+' trust','核对正确 · 信任 +'+check.gain):t('Nia found the pair','倪娅找到了关键材料')}</b>
+   <b>${!check.correct?t('Nia found the pair','倪娅找到了关键材料'):check.gain===0?t('Verified · Trust already full','核对正确 · 信任已满'):t('Verified · +'+check.gain+' trust','核对正确 · 信任 +'+check.gain)}</b>
    <p>${L(p.why)}</p></div>`:''
   return `<p>${L(p.ask)}</p>
    ${check?'':`<p class="inspectHint">${t('Mark two papers. A correct pair restores up to 2 trust. No penalty for a miss.','标出两份材料。核对正确最多恢复 2 点信任，答错不扣分。')}</p>`}

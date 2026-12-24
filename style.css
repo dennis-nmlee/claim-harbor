@@ -78,6 +78,8 @@ h2{font-size:21px;letter-spacing:-.45px;line-height:1.22}
 .aid+.aid{background:#e4f2ff;color:#20537d;border-color:#acd1ed;box-shadow:0 2px #8bb9dd}
 .aid b{border-radius:6px;min-width:18px;padding:2px 4px;background:#225985;color:#fff;font-size:12px}
 .aid:disabled{opacity:.65;box-shadow:none}
+.hintText{display:grid;line-height:1.17;gap:2px;justify-items:center;white-space:nowrap}
+.hintText small{font-weight:700;font-size:11px}
 .tip{margin:8px 0 12px;padding:9px 13px;background:#fff1bc;border-radius:11px;color:#664009;font-size:15px}
 .tip small{display:block;font-weight:700}
 .options{display:grid;gap:11px}

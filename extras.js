@@ -40,7 +40,7 @@ const EXTRAS = [
     title: ['A cabin with a view', '海景船舱'],
     prompt: ['A clinic ship charged for a sea-view cabin. The plan covers an upgrade only if all standard cabins were full. Check availability at boarding and the upgrade charge.', '诊疗船收取了海景舱费用。仅当普通舱全部住满时，保单才承担升级费。请核实登船时的空舱情况和升级费用。'],
     docs: [
-      ['Vacancy count at boarding', '登船时的空舱数'],
+      ['Standard cabins vacant at boarding', '登船时普通舱的空舱数'],
       ['Itemized cabin surcharge', '舱位升级费用明细'],
       ['Passenger names in each cabin', '各舱乘客姓名'],
       ['Sea-view cabin brochure', '海景舱宣传册']

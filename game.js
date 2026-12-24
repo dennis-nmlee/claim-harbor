@@ -22,13 +22,17 @@ let advanced=read('advanced')===true,quick=read('quick')===true
 const datestring=n=>String(n).replace(/^(....)(..)(..)$/, '$1-$2-$3')
 let mode=read('mode')==='daily'?'daily':'story'
 const volatileVersions=new Map()
-let lastValid,s,screen='',saved=true,timer,expected,clockTimer
+let lastValid,s,screen='',saved=true,timer,expected,clockTimer,recovered=false
 function validFor(state,key){
  return H.valid(state)&&state.daily===(key==='daily')
 }
-function resume(key,allowExpired=false){
- for(const candidate of [read(key),read(key+'-backup')]){
-  if(validFor(candidate,key)&&(!candidate.daily||allowExpired||candidate.seed===today()))return candidate
+function resume(key,allowExpired=false,report=false){
+ const current=read(key)
+ for(const candidate of [current,read(key+'-backup')]){
+  if(validFor(candidate,key)&&(!candidate.daily||allowExpired||candidate.seed===today())){
+   if(report)recovered=candidate!==current
+   return candidate
+  }
  }
  return key==='daily'?H.start(today(),true):H.start()
 }
@@ -40,7 +44,8 @@ function restore(key,initial=false){
  mode=key
  const disk=diskVersion(mode)
  expected=volatileVersions.has(mode)?volatileVersions.get(mode):disk
- s=resume(mode,initial)
+ recovered=false
+ s=resume(mode,initial,true)
  Story.collect()
  lastValid=JSON.stringify(s)
  saved=disk!==null&&!memory.has(mode)
@@ -78,6 +83,7 @@ function save(restart=false){
    lastValid=JSON.stringify(s)
    volatileVersions.delete(mode)
    expected=diskVersion(mode)
+   recovered=false
  }else volatileVersions.set(mode,expected)
  saved=put('mode',mode)&&ok
  Story.collect()
@@ -98,7 +104,10 @@ const face=(i,size)=>`<span class="face" aria-hidden="true" style="--d:${size}px
 const attrs=(a,label='')=>`data-a="${a}" ${label?'aria-label="'+label+'" title="'+label+'"':''}`
 const tool=(a,l,b,cls='')=>`<button class="tool ${cls}" ${attrs(a,l)}>${b}</button>`
 const btn=(a,html,cls='primary',disable=false,name='')=>`<button class="${cls}" ${attrs(a,name)} ${disable?'disabled':''}>${html}</button>`
-const badge=(i,text)=>`<span class="badge">${item(i,21)}${text}</span>`
+const badge=(i,text)=>{
+ const unit=i==='heart'?trustName():i==='coin'?coinsName():scoreName()
+ return `<span class="badge" role="img" aria-label="${unit} ${text}" title="${unit} ${text}">${item(i,21)}${text}</span>`
+}
 const label=(i,txt)=>`<span class="lab">${icon(i,17)}${txt}</span>`
 const trustName=()=>t('Trust','信任')
 const coinsName=()=>t('Coins','金币')
@@ -153,7 +162,7 @@ function info(c){
 function options(c){
  return ` ${Desk.heading()}${Desk.tools()}
  <div class="call"><h2>${s.daily?t('Your decision','你的决定'):t('Stamp a decision','选择盖章')}</h2><div>
- ${btn('hint',item('hint',22)+t('Hint','提示'),'aid',s.hinted)}
+ ${btn('hint',item('hint',22)+'<span class="hintText">'+t('Hint','提示')+'<small>'+(H.freeHint(s)?t('Free','免费'):t('−30 pts','−30 分'))+'</small></span>','aid',s.hinted)}
  ${!s.daily&&!advanced&&s.pos<2?'':btn('scan',item('scan',22)+t('Scan','扫描')+' <b>'+(H.freeScan(s)?'∞':s.focus)+'</b>','aid',s.removed>=0||(!H.freeScan(s)&&!s.focus))}
  </div></div>
  ${s.hinted||s.removed>=0?`<div class="tip" tabindex="-1">
@@ -164,6 +173,7 @@ function options(c){
 }
 function outcome(c){
  const x=s.history.at(-1),good=x.correct
+ const status=c.disposition==='pending'?t('Pending','待处理'):c.disposition==='declined'?t('Declined','拒赔'):t('Paid now','本次赔付')
  const next=!s.trust||s.pos===s.deck.length-1?(s.daily?t('View results','查看结果'):t('View ending','查看结局')):s.pos%4===3?t('End shift','完成本班'):t('Next claim','下一案')
  return `<div class="outcome ${good?'good':'oops'}">
  <div class="stamp">${icon(good?'check':'reset',25)}${s.daily?'':good?t('Verified','已核准'):t('Corrected','已纠正')}</div>
@@ -174,7 +184,7 @@ function outcome(c){
  <div class="rewards">${badge('heart',fmt(x.trust))}${badge('coin',fmt(x.coins))}${badge('star',fmt(x.points))}</div>
  </div>
  <div class="recap">
- <span>${t('Paid now','本次赔付')} <b>${amt(c.paid)}</b></span>
+ <span>${status} <b>${amt(c.paid)}</b></span>
  ${btn('record:'+s.pos,icon('book',18)+t('Review file','查看案件'),'simple')}
  ${btn('next',next+icon('arrow'))}</div>${Story.followUp()}`
 }
@@ -222,6 +232,7 @@ function render(move=false){
  const file=`<div class="stage ${move?'arrive':''}">${chapter?'':daybar()}${view}</div>`
  app.innerHTML=home?Story.cover(begun()):header()+`<main>${chapter?file:Desk.wrap(file)}</main>`+dock()
  if(!saved)app.insertAdjacentHTML('beforeend',`<aside role="alert">${t('Storage off · Progress lasts only in this tab','储存不可用 · 进度仅在此页保留')}</aside>`)
+ else if(recovered)app.insertAdjacentHTML('beforeend',`<aside role="status">${t('Restored the previous checkpoint. Check your last decision.','已恢复上一个存档，请核对最后一次决定。')}</aside>`)
  if(move){window.scrollTo(0,0);const h=$('h1');h.tabIndex=-1;h.focus({preventScroll:true})}
 }
 function metrics(){
@@ -245,7 +256,7 @@ function badges(){
 }
 function shop(){
  const locked=done()||s.phase==='result'
- return `<div class="balance">${badge('coin',s.coins)} ${locked?t('Resume play to buy upgrades.','请在核赔或换班时购买。'):t('Upgrades last for this run.','升级在本局内持续生效。')}</div>`+
+ return `<div class="balance">${badge('coin',s.coins)} ${done()?t('Run complete. This team’s purchases are final.','本局已结束，无法再购买升级。'):locked?t('Resume play to buy upgrades.','请在核赔或换班时购买。'):t('Upgrades last for this run.','升级在本局内持续生效。')}</div>`+
  H.upgrades.map((u,i)=>{
   if(!Desk.canSee(i))return ''
   const have=H.owns(s,i),need=u.need>=0&&!H.owns(s,u.need)
@@ -258,7 +269,7 @@ function shop(){
   const name=t('Buy ','购买')+L(u.name)+' · '+u.cost+t(' coins',' 金币')+(reason?' · '+reason:'')
   const status=have?icon('check')+t('Owned','已有'):item('coin',20)+u.cost
   return `<div class="row ${have?'earned':''}" tabindex="-1"><div class="ric">${icon(u.icon,25)}</div><span><b>${L(u.name)}</b><small>${L(u.desc)}</small>
-    ${!have&&(need||unavailable)?`<small class="needs">${icon('lock',13)} ${reason}</small>`:''}</span>
+    ${!have&&(need||unavailable||!locked&&s.coins<u.cost)?`<small class="needs">${icon('lock',13)} ${reason}</small>`:''}</span>
     ${btn('buy:'+i,status,'buy',!H.canBuy(s,i),name)}</div>`
  }).join('')
 }
@@ -547,20 +558,23 @@ function run(action){
  }
  panel(a,i)
 }
-// The next file may put an answer directly beneath the last Next button.
-// Ignore only repeated pointer taps in that spot, never keyboard activation.
-let lastNext=null
+// After repaint the same point can hold an answer, a staffing decision,
+// or a Next button that would skip a resident's response. Keep intentional
+// clicks elsewhere and keyboard activations available immediately.
+let transition=null
 document.addEventListener('click',e=>{
  const button=e.target.closest('button[data-a]')
  if(button&&!button.disabled){
    const action=button.dataset.a
-   if(e.detail&&lastNext&&(action.startsWith('answer:')||action.startsWith('next:'))&&e.timeStamp-lastNext.time<320&&
-      Math.hypot(e.clientX-lastNext.x,e.clientY-lastNext.y)<=16){
+   const verb=action.split(':')[0]
+   if(e.detail&&transition&&(transition.answer||verb==='answer'||verb==='next')&&e.timeStamp-transition.time<320&&
+      Math.hypot(e.clientX-transition.x,e.clientY-transition.y)<=16){
      e.preventDefault()
      $('h1')?.focus({preventScroll:true})
      return
    }
-   lastNext=e.detail&&['begin','next','jump'].includes(action.split(':')[0])?{time:e.timeStamp,x:e.clientX,y:e.clientY}:null
+   transition=e.detail&&['begin','next','jump','answer','switch','rollover','confirm','sync','close'].includes(verb)?
+     {time:e.timeStamp,x:e.clientX,y:e.clientY,answer:verb==='answer'}:null
    if(!modal.open)rememberOpener(button)
    dispatch(action)
  }

@@ -9,13 +9,13 @@ const Story=(()=>{
  // The two lines after each title follow a particular decision that day.
  const chapters=[
   [2,['The last boat home','回家的末班船'],
-   ['Zoe catches the last ferry. She knows exactly what to ask the clinic for tomorrow.','佐伊赶上了末班船。她知道明天要向诊所补要哪份材料了。'],
-   ['A reviewer catches Zoe at the pier and explains which bill she still needs.','复核员在码头追上佐伊，告诉她还需要补哪张账单。'],
-   ['The clinic closes before the ferry docks. Who will help the next passenger?','渡轮靠岸时诊所已经关门。下一位乘客该找谁帮忙？'],
+   ['Zoe catches the last ferry. She gets her itemized bill into the blue box before boarding.','佐伊赶上了末班船。上船前，她把诊所刚开的明细账单投进了蓝箱子。'],
+   ['A reviewer catches Zoe at the pier. She gets the right bill posted just in time.','复核员在码头追上佐伊，她赶在开船前寄出了正确的账单。'],
+   ['Tomorrow the clinic closes at noon. How will you handle the rush?','明天诊所中午就关门。你准备如何应对高峰？'],
    [['Open a pier help desk','在码头设服务台'],['Build a receipt checklist','编写收据清单'],['Pair up on late files','两人复核晚到的材料']]],
   [6,['June’s blue envelope','琼的蓝信封'],
    ['June slips your request for a referral into a blue envelope. “I’ll try the clinic again.”','琼把补交转诊单的通知放进蓝信封。“我再去诊所问问。”'],
-   ['A reviewer rewrites June’s notice. The clinic still owes her a referral copy.','复核员改写了琼的通知。诊所还欠她一份转诊单副本。'],
+   ['A reviewer rewrites June’s notice. The clinic agrees to search for a second copy.','复核员改写了琼的通知。诊所答应另找一份转诊单副本。'],
    ['The clinic has a week of unanswered calls.','诊所积压了一周的未回电话。'],
    [['Call waiting members','回电给等待中的会员'],['Sort requests by deadline','按期限整理补件通知'],['Assign a clinic liaison','安排同事对接诊所']]],
   [11,['A replacement invoice','换掉的账单'],
@@ -26,7 +26,7 @@ const Story=(()=>{
   [12,['One more night','多住的一晚'],
    ['Noor’s file stays open while the hospital sends its note. “So I don’t have to start again?”','医院补交说明期间，努尔的案件仍在受理。“那我不用从头申请了？”'],
    ['Noor almost starts a second claim. A reviewer keeps her first one open for the hospital note.','努尔差点重新申请。复核员保留了原案，等医院补交说明。'],
-   ['The morning ferry is now the only sailing.','从明天起，只剩早班船了。'],
+   ['From tomorrow, only the morning ferry will sail.','从明天起，只剩早班船了。'],
    [['Set up a callback line','开通回电专线'],['Audit pending requests','检查待补件案件'],['Share the overnight queue','分担夜间积压案件']]],
   [18,['The hospital calls back','医院回电'],
    ['Noor reads your breakdown and spots the guest fee. “Now I can explain it to Dad.”','努尔看懂了你列出的陪护费。“这下我能跟爸爸说清楚了。”'],
@@ -36,22 +36,22 @@ const Story=(()=>{
   [20,['Eight matching numbers','八个相同的号码'],
    ['You flag eight matching receipts for individual checks. Sam asks if his file is safe.','你把八张雷同的收据送交逐一核查。山姆来问自己的案子还在不在。'],
    ['Your reviewer reopens eight matching receipts. Sam worries that one number could erase his visit.','复核员重查八张雷同的收据。山姆担心一个号码会抹掉自己的就诊记录。'],
-   ['June is at the hearing room door. Her blue envelope has a date the kiosk never recorded.','琼站在听证室门口。蓝信封上的日期，在自助机里没有记录。'],
+   ['June arrives at the hearing room. Her deadline has passed. She wants to appeal.','琼来到听证室门口。补件期限已过，她要提出申诉。'],
    [['Walk members through appeals','讲解申诉流程'],['Review the invoice sequence','检查发票编号顺序'],['Set up an appeals pair','成立双人申诉组']]],
   [24,['The blue envelope returns','蓝信封回来了'],
-   ['June brings the dated referral. You reopen her file and the $140 is paid.','琼带来了注明日期的转诊单。你重开了她的案件，赔付了 $140。'],
+   ['June brings a verified copy from the clinic. You reopen her file and the $140 is paid.','琼带来诊所核实过的转诊单副本。你重开了她的案件，赔付了 $140。'],
    ['An appeal reviewer spots the date you missed. June’s $140 is paid before the bank closes.','申诉复核员发现了你漏看的日期。银行关门前，琼收到了 $140。'],
-   ['The ferry horn sounds twice. The line is closed. Four files stand between you and the hearing’s final verdict.','汽笛响了两声，渡轮停航。听证组即将公布裁决，你还有最后四案。'],
+   ['Two blasts of the horn. Ferries stop tomorrow at noon. Four more files before the verdict.','汽笛响了两声。明天中午渡轮停航。裁决公布前，你还有最后四案。'],
    [['Staff the storm hotline','值守风暴热线'],['Check every exception','核对每条例外条款'],['Bring in the reserve team','调入后备团队']]]
  ]
  // The next shift reports how yesterday's choice affected residents.
  const responses=[
-  [['Zoe leaves her new invoice at your pier desk.','佐伊把新发票交到了码头服务台。'],['Zoe checks off the last item on your receipt list.','佐伊在你的收据清单上打了最后一个勾。'],['Your evening partner finds Zoe’s new bill in the late mail.','晚班搭档从迟到的邮件中找到了佐伊的新账单。']],
+  [['Zoe uses your pier desk to get the cashier on the phone.','佐伊在码头服务台联系上了收费员。'],['Zoe checks off the last item on your receipt list.','佐伊在你的收据清单上打了最后一个勾。'],['Your partner checks the bag again and flags five missing letters.','搭档复查了邮袋，登记了五封失踪的信。']],
   [['A callback saves June another trip to the clinic.','一次回电让琼少跑了一趟诊所。'],['June gets a reminder with her exact deadline.','琼收到了注明补件截止日期的提醒。'],['Your liaison finds the right records office for June.','联络员为琼找到了负责的病历室。']],
   [['Outer pier residents get their questions answered before the last boat.','外港居民在末班船前得到了答复。'],['The clinic agrees to label replacement bills clearly.','诊所同意在更正账单上做醒目标注。'],['Your trainee takes the morning queue as the first boat arrives.','第一班船到港时，新人接手了早班队列。']],
   [['Your phone line reaches Noor before she heads to the pier.','努尔还没出门去码头，就接到了你的回电。'],['Your audit finds Noor’s pending request in the overnight mail.','核查时，团队在夜间邮件里找到了努尔的待处理申请。'],['The night team leaves a handover note on Noor’s file.','夜班同事在努尔的卷宗上留下了交接记录。']],
   [['Noor calls back to say her father understood the bill.','努尔回电说爸爸看懂了账单。'],['The clinic gives you a ledger to check against the new files.','诊所送来了台账，供你核对新案件。'],['The second intake clerk keeps the queue moving during the outage.','断网期间，第二位接件员让队伍继续前进。']],
-  [['June uses your appeal guide to file from home.','琼按照你的申诉指引在家递交了申请。'],['Your team saves a copy of the original invoice sequence for audit.','团队为审计保存了原始发票编号记录。'],['A second reviewer helps June put her appeal in date order.','另一位复核员帮琼按日期排好了申诉材料。']],
+  [['June uses your guide to separate her private papers from her testimony.','琼按照你的指引，把私密材料和公开证词分开放好。'],['Your team saves a copy of the original invoice sequence for audit.','团队为审计保存了原始发票编号记录。'],['A second reviewer helps June put her appeal in date order.','另一位复核员帮琼按日期排好了申诉材料。']],
   [['Dev gets through to your hotline while the ferries are tied up.','渡轮停航期间，德夫打通了你的风暴热线。'],['The exception checklist goes to every desk before the lines fail.','断线前，每个服务台都拿到了例外条款清单。'],['The reserve team walks in just as the first storm calls arrive.','第一批风暴来电响起时，后备团队赶到了。']]
  ]
  function followUp(){
@@ -156,14 +156,16 @@ const Story=(()=>{
  }
  function summary(){
   const id=H.finale(s),entry=finales[id],win=s.phase==='won'
-  const goodbye=win?(s.history[31].correct?t('Mia smiles. “That’s what I got, too.”','米娅笑了。“我也算出了这个数。”'):t('A reviewer corrects the amount and calls her back.','复核员更正金额，给她回了电话。')):''
+  const lostAtBell=!win&&s.history.length===32
+  const lastNotice=lostAtBell?resultLine()+' '+t('Mia reaches for the bell. The handover call comes first.', '米娅伸手去拿铃，交接电话先响了。')+' ':''
+  const goodbye=win?(s.history[31].correct?t('Mia smiles. “That’s what I got, too.”','米娅笑了。“我也算出了这个数。”'):t('Mia checks the revised figures. “Thanks for putting it right.”','米娅核对了复算的金额。“谢谢你们改了过来。”')):''
   return `<section class="summary paper finale" data-ending="${id}">
     <div class="chapterBody">
      ${Desk.styling()?Desk.frame(keys.indexOf(id)+1,true):scene(win?3:id==='apprentice'?1:2)}
      <div class="chapterCopy">
       <div class="overline">${item(entry[0],28)}${win?t('All 8 shifts complete','八个班次全部完成'):t('Trust ran out · Day '+day(),'信任耗尽 · 第 '+day()+' 天')}</div>
       <h1>${L(entry[1])}</h1>
-      <p>${win?resultLine()+' '+goodbye+' ':''}${L(entry[2])}</p>
+      <p>${win?resultLine()+' '+goodbye+' ':lastNotice}${L(entry[2])}</p>
      </div>
     </div>
     <div class="pathChoice">
@@ -189,13 +191,17 @@ const Story=(()=>{
   const path=H.path(s),id=H.finale(s)
   return `<div class="journal">${stateLine()}${collectionLink()}
    <h3>${title()}</h3>
-   <p>${t('Mia took two ferries to ask about a bill. Your insurer has eight days to prove the island needs a local desk.','米娅为问一张账单坐了两趟船。公司给了你八天时间，证明岛上需要一个理赔服务台。')}</p>
+   <p>${t('Mia took two ferries to ask about a bill. You have eight shifts to prove to the insurer that the island needs a local desk.','米娅为问一张账单坐了两趟船。公司给了你八个班次，证明岛上需要一个理赔服务台。')}</p>
    ${path.includes(-1)?txt('An older save did not record some choices. Only known priorities count.','旧存档没有记录部分选择。仅已知的工作重点计入结局。'):''}
    ${chapters.map((ch,j)=>{
     if(j>=path.length&&!(j===path.length&&s.phase==='break'))return ''
     const action=path[j]
+    // A staffing decision is known immediately. Its consequence arrives only
+    // when the first file of the following shift has actually been reviewed.
+    const reported=s.history.length>(j+1)*4
     return `<article><b>${dayName(j+1)} · ${L(ch[1])}</b><p>${line(ch)}</p>
-     ${action>=0?`<strong>${item(symbols[action],25)}${L(ch[5][action])}</strong><small>${L(responses[j][action])}</small>`:''}</article>`
+     ${action>=0?`<strong>${item(symbols[action],25)}${L(ch[5][action])}</strong>`:''}
+     ${action>=0&&reported?`<small>${L(responses[j][action])}</small>`:''}</article>`
    }).join('')}
    ${id?`<article><b>${L(finales[id][1])}</b><p>${L(finales[id][2])}</p></article>`:s.phase==='break'?'':`<article><b>${dayName()} · ${shift()}</b><p>${s.history.length}/32 ${t('claims reviewed','案已复核')}</p></article>`}
    </div>`

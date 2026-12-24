@@ -97,7 +97,9 @@ const H = ((cases) => {
       case 4:return !remaining.some(c=>c==='pay'||c==='integrity')
       case 5:return remaining.length===1&&current(s).cat==='terms'&&s.removed!==-1
       case 7:return !scan('review')&&!remaining.includes('integrity')
-      case 8:return !remaining.some((cat,j)=>(j>0||s.removed===-1)&&!owns(s,scanUpgrade[cat]))
+      // On the last shift an extra scan expires unused when the existing
+      // allowance already covers every unscanned file without free scans.
+      case 8:return remaining.filter((cat,j)=>(j>0||s.removed===-1)&&!owns(s,scanUpgrade[cat])).length<=s.focus
       case 10:return s.streak+remaining.length<4||(remaining.length===1&&!combo(11))
       case 11:return s.streak+remaining.length<4
       default:return false
@@ -211,6 +213,75 @@ const H = ((cases) => {
   function advance(s){
     s.pos++;s.phase='play';s.hinted=false;s.removed=-1;s.bonus=0;s.healed=0;s.pins=[]
   }
+  // Check the ledger before a saved run can replace its backup. A result
+  // hasn't yet earned a shift award, even on the last file of the shift.
+  function ledger(s){
+    const closed=s.phase==='break'||s.phase==='won'
+    const plans=s.daily?[s.plan]:path(s)
+    let earned=s.daily?35:10,unknown=0,bonus=0,hits=0
+    for(const entry of s.packets)if(entry?.correct)earned+=8
+    for(let p=0;p<s.history.length;p++){
+      const x=s.history[p]
+      earned+=x.coins
+      if(x.correct)hits++
+      if(p%4!==3||p===s.pos&&!closed)continue
+      const plan=p<4?null:plans[Math.floor(p/4)-1]
+      const award=(hits===4?10:0)+(plan===1&&hits>=3?15:0)
+      earned+=award
+      if(plan===-1&&hits>=3)unknown++
+      if(p===s.pos)bonus=award
+      hits=0
+    }
+    // Pre-journal saves lost earlier priorities. Each missing quality
+    // choice can account for exactly one award on an eligible shift.
+    const extra=s.earned-earned
+    if(extra<0||extra>15*unknown||extra%15!==0||s.bonus!==bonus||
+       s.healed>7||s.healed&&(!closed||!owns(s,6)))return false
+    if(!s.daily&&plans.includes(-1))return true
+    // History has actual deltas, including the introductory rules used
+    // when the file was decided. It doesn't date the liaison purchase.
+    // Check each possible first shift of healing, including a purchase
+    // just after settlement, without rewriting any historical decisions.
+    for(let first=owns(s,6)?0:8;first<=8;first++){
+      let trust=s.daily?32:70,healed=0,p=0
+      for(;p<=s.pos;p++){
+        if(trust<=0)break
+        const shift=Math.floor(p/4)
+        if(p&&p%4===0&&plans[shift-1]===0)trust=Math.min(100,trust+6)
+        const check=s.checks?.[p]
+        if(check?.correct){
+          if(check.gain!==Math.min(2,100-trust))break
+          trust+=check.gain
+        }
+        const entry=s.history[p]
+        if(!entry)continue
+        trust+=entry.trust
+        if(trust<0||trust>100||trust===0&&(p!==s.pos||closed))break
+        if(p%4===3&&(p!==s.pos||closed)&&shift>=first){
+          const gain=Math.min(7,100-trust)
+          if(p===s.pos)healed=gain
+          trust+=gain
+        }
+      }
+      if(p>s.pos&&s.trust===trust&&s.healed===healed)return true
+    }
+    return false
+  }
+  // Upgrades can have been bought after a decision. A past reward must
+  // fit some combination available to that category and streak. Older
+  // Story saves could have charged a hint on the first four files.
+  function validPoints(s,x,streak){
+    const base=100+10*Math.min(5,streak-1)
+    const cat=cases[x.id].cat
+    const match=owns(s,4)&&(cat==='pay'||cat==='integrity')
+    const fellowship=owns(s,11)&&streak>=4
+    const noCharge=!x.hint||!s.daily&&x.id<4||owns(s,5)||cat==='terms'&&owns(s,1)
+    for(let fee=noCharge?0:30;fee<=(x.hint?30:0);fee+=30){
+      const extra=x.points+fee-base
+      if(extra===0||extra===45&&match||extra===85&&fellowship||extra===130&&match&&fellowship)return true
+    }
+    return false
+  }
   function valid(s){
     if(!s||s.v!==1||typeof s.daily!=='boolean'||!Number.isSafeInteger(s.seed)||s.seed<0||
        !['play','result','break','won','lost'].includes(s.phase))return false
@@ -255,7 +326,7 @@ const H = ((cases) => {
       streak=x.correct?streak+1:0
       best=Math.max(best,streak)
       if(x.correct){
-        if(x.trust<0||x.trust>8||x.points<70||x.points>280)return false
+        if(x.trust<0||x.trust>8||!validPoints(s,x,streak))return false
         if(streak<3?x.coins!==10:x.coins!==13&&!(owns(s,10)&&x.coins===16))return false
       }else if(x.trust>=0||x.trust< -17||x.points!==0||x.coins!==2)return false
     }
@@ -271,7 +342,7 @@ const H = ((cases) => {
     if(!puzzle&&s.pins.length||s.packets.some((x,j)=>x&&(s.daily||j>=packetIndex(s)+Number(puzzle))))return false
     if(puzzle&&s.packets[packetIndex(s)]&&s.packets[packetIndex(s)].ids.join()!==s.pins.join())return false
     return (s.phase!=='break'||(s.pos%4===3&&s.pos<s.deck.length-1))&&(s.phase!=='won'||s.pos===s.deck.length-1)&&
-      (s.phase==='result'||(s.phase==='lost')===(s.trust===0))
+      (s.phase==='result'||(s.phase==='lost')===(s.trust===0))&&ledger(s)
   }
   return {start,act,cases,upgrades,order,current,price,owns,canBuy,futureOnly,crewTarget,valid,freeScan,freeHint,correctToday,papers,packetIndex,path,storyStats,finale,slips,slipCount}
 })(typeof module==='undefined'?(typeof CASES==='undefined'?[]:CASES):require('./cases.js'))

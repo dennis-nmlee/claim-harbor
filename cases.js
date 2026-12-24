@@ -33,7 +33,7 @@ const CASES = [
     choices: [['Ask for an itemized bill', '索取费用明细'], ['Pay $320', '赔付 $320'], ['Close without payment', '不予赔付并结案']],
     hint: ['The slip proves a payment. Can you tell what it bought?', '凭条能证明已付款，但能看出具体服务吗？'],
     why: ['Request only the missing breakdown. A card slip alone cannot show which services qualify.', '仅需补交费用明细。刷卡凭条无法证明哪些服务属于保障范围。'],
-    paid: 0
+    paid: 0, disposition: 'pending'
   },
   {
     avatar: 3, cat: 'integrity',
@@ -43,7 +43,7 @@ const CASES = [
     choices: [['Merge into one open file', '合并为一份待审申请'], ['Pay both files', '两份都赔付'], ['Flag suspected fraud', '标记为疑似欺诈']],
     hint: ['Count the visits behind the files.', '两份申请对应几次实际就诊？'],
     why: ['One visit needs one assessment. Merging preserves the claim and avoids a second payment.', '一次就诊只需一次审核。合并既保留了申请，又避免重复赔付。'],
-    paid: 0
+    paid: 0, disposition: 'pending'
   },
 
   // 2 · The fine print
@@ -60,8 +60,8 @@ const CASES = [
   {
     avatar: 4, cat: 'terms',
     title: ['Across the inlet', '海湾对岸'],
-    facts: ['A routine visit to an out-of-network clinic cost $150. The receipt is complete.', '会员在网络外诊所常规就诊，费用 $150，收据齐全。'],
-    rule: ['Pay 100% in network and 60% outside. Only a verified emergency overrides the network rate.', '网络内赔付 100%，网络外赔付 60%。只有已核实的急诊可按例外条款处理。'],
+    facts: ['Network clinics were accessible. A routine out-of-network visit cost $150. The receipt is complete.', '在网诊所可以正常到达。会员在网外常规就诊，费用 $150，收据齐全。'],
+    rule: ['With network access, pay 100% in network and 60% outside unless an emergency is verified.', '在网诊所可正常到达时，网络内赔付 100%，网络外赔付 60%，已核实的急诊除外。'],
     choices: [['Pay $90', '赔付 $90'], ['Pay $150', '赔付 $150'], ['Decline as out of network', '因网络外就诊拒赔']],
     hint: ['Outside the network still has a benefit. Is there an emergency?', '网络外仍有保障。本次属于急诊吗？'],
     why: ['Routine out-of-network care qualifies at 60%. The plan pays $150 × 60% = $90.', '网络外常规就诊按 60% 赔付，$150 × 60% = $90。'],
@@ -75,7 +75,7 @@ const CASES = [
     choices: [['Request a referral copy', '索取转诊单副本'], ['Pay $140', '赔付 $140'], ['Decline permanently', '直接拒赔结案']],
     hint: ['A reference to a document is different from the document itself.', '记录中提到转诊，是否等于已提交转诊单？'],
     why: ['The dated copy can still be supplied. Keep the claim open and ask for that one record.', '仍可补交注明日期的副本。保留申请，仅索取这一份材料。'],
-    paid: 0
+    paid: 0, disposition: 'pending'
   },
   {
     avatar: 6, cat: 'integrity',
@@ -85,19 +85,19 @@ const CASES = [
     choices: [['Ask the clinic to verify', '请诊所核对代码'], ['Pay $120', '赔付 $120'], ['Pay $220', '赔付 $220']],
     hint: ['The amounts match different codes. Which service was actually recorded?', '两个金额对应不同代码。实际服务尚需核实。'],
     why: ['A $100 difference deserves a check. Neither document settles the conflict on its own.', '差额为 $100，值得核对。单凭其中一份材料无法消除矛盾。'],
-    paid: 0
+    paid: 0, disposition: 'pending'
   },
 
   // 3 · Dates matter
   {
     avatar: 0, cat: 'terms',
     title: ['One day early', '早了一天'],
-    facts: ['The plan covers routine visits from day 31. This routine visit was on day 30, filed on day 35.', '保单自第 31 天起保障常规就诊。本次常规就诊在第 30 天，第 35 天提交申请。'],
+    facts: ['Routine cover starts on day 31. Mia had a routine visit and mailed her claim on day 30. We logged it on day 35.', '保单自第 31 天起保障常规就诊。米娅在第 30 天常规就诊，当天寄出申请。理赔站在第 35 天登记收件。'],
     rule: ['Use the visit date for the waiting period. Explain any exclusion and offer an appeal.', '按就诊日计算等待期。如属除外情形，应说明原因并告知申诉途径。'],
-    choices: [['Decline with appeal rights', '说明拒赔原因及申诉途径'], ['Pay using the filing date', '按申请日赔付'], ['Wait until day 40', '等到第 40 天']],
+    choices: [['Decline with appeal rights', '说明拒赔原因及申诉途径'], ['Pay using day 35', '按第 35 天赔付'], ['Wait until day 40', '等到第 40 天']],
     hint: ['Find the date the service happened, not the date the form arrived.', '看服务发生日，而非申请送达日。'],
-    why: ['Day 30 is outside cover. Later filing cannot move the visit into day 31. The member can appeal.', '第 30 天尚在等待期内。之后提交不会改变就诊日，会员可提出申诉。'],
-    paid: 0
+    why: ['Day 30 is outside cover. The delay in registering the claim cannot change the visit date. Mia can appeal.', '第 30 天尚在等待期内。收件登记延误不会改变就诊日，米娅可提出申诉。'],
+    paid: 0, disposition: 'declined'
   },
   {
     avatar: 7, cat: 'review',
@@ -139,7 +139,7 @@ const CASES = [
     choices: [['Request the stay note', '索取延住记录'], ['Pay $250 on the receipt', '凭收据赔付 $250'], ['Decline the extra night', '拒赔额外一晚']],
     hint: ['The receipt confirms cost. Which record explains the extension?', '收据能确认费用。哪份材料能说明延住原因？'],
     why: ['The stay note gives the reviewer evidence to assess necessity. Missing evidence alone cannot settle it.', '延住记录可供复核人员判断必要性。仅凭材料暂缺不能下结论。'],
-    paid: 0
+    paid: 0, disposition: 'pending'
   },
   {
     avatar: 10, cat: 'terms',
@@ -223,7 +223,7 @@ const CASES = [
     choices: [['Refer the pattern for review', '将异常模式转交专项复核'], ['Reject all eight claims', '拒赔全部八份申请'], ['Merge into one claim', '合并为一份申请']],
     hint: ['Eight different members are involved. A shared billing error is still possible.', '涉及八名不同的会员，也可能是统一开票出错。'],
     why: ['The pattern needs investigation. It cannot establish fraud or erase eight separate members’ rights.', '异常模式需要调查。仅凭这一点无法认定欺诈，也不能取消八名会员各自的权益。'],
-    paid: 0
+    paid: 0, disposition: 'pending'
   },
   {
     avatar: 0, cat: 'terms',
@@ -250,10 +250,10 @@ const CASES = [
     title: ['A familiar label', '熟悉的标签'],
     facts: ['Our records place a $210 visit in year one. The bill mentions prior Kora but gives no reason for this visit.', '系统将这笔 $210 申请记在保单首年。病史中提及既往柯拉症，但未说明本次就诊原因。'],
     rule: ['During year one, exclude only Kora-related visits. Seek an independent opinion if the link is unclear.', '首年仅除外与柯拉症相关的就诊。如关联不明，应申请独立复核。'],
-    choices: [['Request a link review', '申请关联性复核'], ['Decline for prior Kora', '因既往柯拉症拒赔'], ['Pay $210 now', '立即赔付 $210']],
+    choices: [['Request Kora link review', '申请复核与柯拉症的关联'], ['Decline for prior Kora', '因既往柯拉症拒赔'], ['Pay $210 now', '立即赔付 $210']],
     hint: ['A past diagnosis is on file. The reason for this particular visit is still unknown.', '既往记录已知，但本次就诊原因仍不清楚。'],
     why: ['A history entry cannot establish a link. Ask an independent reviewer about this visit before deciding.', '病史记录无法证明本次关联。应先请独立复核人员核实本次就诊原因。'],
-    paid: 0
+    paid: 0, disposition: 'pending'
   },
 
   // 7 · Appeal hearing
@@ -303,7 +303,7 @@ const CASES = [
     avatar: 4, cat: 'terms',
     title: ['The last ferry', '末班渡轮停航'],
     facts: ['The ferry log confirms all network clinics were cut off from noon. An outside visit cost $200 at 3 pm.', '渡轮记录证实中午起所有网络内诊所均无法到达。下午三点在网络外就诊，花费 $200。'],
-    rule: ['Normally pay 60% outside. During a verified network closure pay 100%, up to $175 per visit.', '网络外通常赔付 60%。网络中断经核实后，期间按 100% 赔付，每次上限 $175。'],
+    rule: ['Normally pay 60% outside. If all network clinics are confirmed unreachable, pay 100% up to $175 per visit.', '网络外通常赔付 60%。经核实所有在网诊所均无法到达时，按 100% 赔付，每次上限 $175。'],
     choices: [['Pay $175', '赔付 $175'], ['Pay $120', '赔付 $120'], ['Pay $200', '赔付 $200']],
     hint: ['Compare the visit time with the closure. The exception has a limit of its own.', '比较就诊和停航时间。例外条款也有自己的上限。'],
     why: ['The visit falls inside the closure. The exception raises the rate to 100%, then the $175 ceiling applies.', '本次就诊在停航期间，例外条款将比例提高至 100%，但仍受 $175 上限约束。'],
@@ -317,12 +317,12 @@ const CASES = [
     choices: [['Await the necessity review', '等待必要性复核结果'], ['Pay $300 now', '立即赔付 $300'], ['Decline for no approval', '因未预授权拒赔']],
     hint: ['Two checks normally apply. Which one does the exception waive?', '通常有两项审核。例外条款免除了哪一项？'],
     why: ['The emergency waives only advance approval. Keep the claim open for the independent review outcome.', '急诊仅免除预先授权。申请保持待审，等待独立复核结果。'],
-    paid: 0
+    paid: 0, disposition: 'pending'
   },
   {
     avatar: 11, cat: 'integrity',
     title: ['The batch returns', '批量账单的真相'],
-    facts: ['A sync fault cloned eight invoice IDs. Auditors matched this $110 bill to a unique visit. Seven others await checks.', '同步故障导致八个发票号重复。审计已确认这笔 $110 账单对应独立就诊，另七份仍待核实。'],
+    facts: ['A sync fault put the same ID and time on eight bills. Auditors matched this $110 bill to a unique visit. Seven await checks.', '同步故障使八张账单显示相同的发票号和就诊时间。审计已确认这笔 $110 账单对应独立就诊，另七份仍待核实。'],
     rule: ['Release each cleared bill in full as verified. Keep other files open until individually checked.', '逐单核实，已通过的立即全额赔付，其余申请保持待审，直至各自核实。'],
     choices: [['Pay this $110 bill only', '只赔这笔 $110'], ['Release all eight', '八份全部赔付'], ['Hold all eight', '八份全部暂缓']],
     hint: ['A system fault explains the pattern. Count how many visits have actually been verified.', '系统故障解释了异常模式。已有几次就诊完成了独立核验？'],
@@ -333,7 +333,7 @@ const CASES = [
     avatar: 0, cat: 'pay',
     title: ['Before the tide turns', '潮汐转向之前'],
     facts: ['A $600 bill includes a $50 guest fee. Another plan paid $100 toward care. Our annual balance is $340.', '一笔 $600 账单包含 $50 陪护费。另一份保单已赔医疗费 $100。本保单年度余额 $340。'],
-    rule: ['Remove guest fees and other payments. Deduct $50, then pay 80% up to the annual balance.', '剔除陪护费和其他已赔金额。扣除 $50 免赔额后赔付 80%，不超过年度余额。'],
+    rule: ['Remove guest fees and other payments. Apply our $50 deductible, then pay 80% up to the annual balance.', '剔除陪护费和其他已赔金额。扣除 $50 免赔额后赔付 80%，不超过年度余额。'],
     choices: [['Pay $320', '赔付 $320'], ['Pay $340', '赔付 $340'], ['Pay $310', '赔付 $310']],
     hint: ['Subtract three amounts before applying 80%. Compare with the balance last.', '先减去三笔金额，再乘 80%，最后与剩余额度比较。'],
     why: ['($600 − $50 − $100 − $50) × 80% = $320. The $340 balance covers it, leaving $20 for later.', '($600 − $50 − $100 − $50) × 80% = $320。年度余额为 $340，赔付后剩 $20。'],

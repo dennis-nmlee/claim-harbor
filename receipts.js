@@ -54,7 +54,7 @@ const Receipts=[
     docs:[
       [["Attendance register","到诊登记"],["Routine visit · policy day 30","常规就诊 · 保单第 30 天"]],
       [["Waiting clause","等待期条款"],["Routine cover starts on day 31.","常规就诊保障从第 31 天开始。"]],
-      [["Filing stamp","申请戳"],["Filed on policy day 35.","保单第 35 天提交。"]],
+      [["Intake stamp","收件登记戳"],["Logged on policy day 35.","保单第 35 天登记收件。"]],
       [["Desk calendar","理赔台日历"],["Day 31 · office opens at nine","第 31 天 · 九点开门"]]
     ],
     why:["The attendance entry dates the service. The waiting clause sets the first covered day. Later paperwork cannot move the visit.","到诊登记确定服务日期，等待期条款确定起保日。之后办理手续不会改变就诊日。"]
@@ -320,7 +320,7 @@ const Receipts=[
     docs:[
       [["Auditor match","审计比对单"],["B8 · Sam’s $110 bill matched to a unique visit","B8 · 山姆的 $110 账单对应独立就诊"]],
       [["Audit queue","审计队列"],["B8 · seven other files awaiting checks","B8 · 其余七份待核实"]],
-      [["System finding","系统调查结论"],["B8 · sync fault duplicated eight IDs","B8 · 同步故障造成八份编号重复"]],
+      [["System finding","系统调查结论"],["B8 · sync fault copied one ID and time onto eight bills","B8 · 同步故障使八张账单显示同一编号和时间"]],
       [["Initial worksheet","初核工作表"],["B8 · eight matching times, cause then unknown","B8 · 八份时间相同，当时原因不明"]],
       [["Clinic invoice","诊所发票"],["B8 · $110 billed. Visit match not shown.","B8 · 收费 $110，未列就诊比对结果。"]],
       [["Prior provider check","旧机构核验单"],["S15 · $70 visit cleared","S15 · $70 就诊通过核验"]]

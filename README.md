@@ -80,11 +80,14 @@ Open `index.html` directly, or serve this folder using `python3 -m http.server 8
 node tests/simulation.cjs
 node tests/engine-regression.cjs
 node tests/receipts.cjs
+node tests/claims-audit.cjs
 npm install --no-save playwright
 node tests/endings.cjs
 npx playwright install chromium webkit
 node tests/counter.cjs
 node tests/browser.cjs
+node tests/desk-safety.cjs
+node tests/mobile.cjs
 node tests/evidence.cjs
 node tests/interaction.cjs
 node tests/resilience.cjs
@@ -95,7 +98,16 @@ node tests/screens.cjs
 BROWSER=webkit node tests/counter.cjs
 BROWSER=webkit node tests/story-ui.cjs
 BROWSER=webkit node tests/screens.cjs
+BROWSER=webkit node tests/desk-safety.cjs
+BROWSER=webkit node tests/mobile.cjs
+BROWSER=webkit node tests/controls.cjs
+BROWSER=webkit node tests/interaction.cjs
+BROWSER=webkit node tests/resilience.cjs
 ```
+
+For a release check on the deployed site, run `node tests/published.cjs`. It compares the public files with your checkout, plays two games and tests the eight endings from checkpoints in fresh browser profiles. For a local rehearsal with the server above running, add `--local`.
+
+上线后，运行 `node tests/published.cjs` 可将公网文件与当前项目对比，在新浏览器环境中完成两轮故事模式，再从正常游玩生成的存档验证八个结局。使用上方本地服务器预演时，可加 `--local`。
 
 - `engine.js` contains the local game rules. `cases.js` and `extras.js` contain the bilingual puzzles. `game.js` handles interactions, rendering and saves. `story.js` and `story.css` contain the narrative, journal, endings gallery and their responsive layouts.
 - `cinema.js` and `plot.js` hold scenes, alternate reactions and epilogues. `receipts.js` holds the papers. `desk.js` and `desk.css` bring them to the counter.

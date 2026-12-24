@@ -133,3 +133,41 @@ body.storyRun:is([data-day="6"],[data-day="7"],[data-day="8"]) #bay:after{backgr
  .chapterView .summary .chapterCopy p{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){.shot *{transition:none;animation:none}}
+
+/* Foldable cover screens and narrow views after browser zoom. */
+@media(max-width:319px){
+ #app>header{padding-inline:max(6px,calc(var(--side) + 4px))}
+ #app>header .brand strong,.introduce #app>header .brand{display:none}
+ #app>header .stats{gap:3px}
+ #app>header .stats button{min-width:47px;padding-right:4px;font-size:14px;gap:2px}
+ #app>header .stats .meter{min-width:87px}
+ #app>header .stats button:last-child:not(.meter){min-width:59px}
+ .stats .item{width:22px}
+ .stage .folio .paper{padding-inline:8px}
+ .stage .folio .paper .call h2{font-size:14px;max-width:74px}
+ .stage .folio .paper .call .aid{min-width:44px;padding-inline:4px;gap:3px}
+ .stage .folio .paper .call .aid .item{display:none}
+ .stage .folio .paper .caseLinks button{padding-inline:5px}
+ .stage .folio .paper .caseLinks .i{display:none}
+ .stage .folio .rewards .badge{padding-inline:5px;gap:4px}
+ .track i{display:none}
+ .tab,.track b{white-space:nowrap}
+ .track b{margin-left:0}
+ .stage .tab{font-size:11px;padding-right:9px}
+ .stage .tab .i{display:none}
+ .chapterView .sideBySide button>.item{display:none}
+ .stats .meter span{width:33px}
+ .stage .folio .paper .person{gap:6px}
+ .stage .folio .person .face{--d:38px!important}
+ .stage .folio .identity h1{font-size:18px}
+ .stage .folio .recap{gap:7px}
+ .stage .folio .recap button{font-size:14px;gap:4px}
+ .mbody{padding-inline:11px}
+ .mbody .row{gap:7px}
+ .mbody .row .ric{display:none}
+}
+@media(max-height:510px) and (orientation:portrait){
+ .coverCard>.shot{max-height:clamp(82px,19svh,96px)}
+ .firstVoice{display:none}
+}
+
