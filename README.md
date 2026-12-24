@@ -31,6 +31,12 @@ Tap any decision or press **A / B / C**. **Enter** continues after review and **
 
 点选答案或按 **A / B / C**。复核后按回车键继续，按 **Esc** 关闭弹窗。顶部可切换中英文。设置中可以开启音效、减少动态效果或确认重开本局。音效默认关闭。无需登录、无倒计时、无广告、无分析脚本、无外部字体或付费服务。
 
+## Continuing a run · 继续游戏
+
+Progress stays in this browser. If two tabs play the same run, a stale tab asks you to load the latest save before it can make a decision. When the Daily changes at 08:00 in Shanghai, choose today's set or return to Story. **Crew builder** takes three upgrades in Daily or four in Story. The shop marks upgrades that have no remaining use.
+
+进度保存在当前浏览器。若两个标签页同时游玩同一局，旧页面会提示载入最新进度。每日挑战在上海时间上午 8 点更新，可选择进入今日挑战或返回故事模式。**组建团队**勋章在每日挑战需购买三项升级，故事模式需四项。商店会标出本局已无法生效的升级。
+
 ## Development · 本地开发
 
 Open `index.html` directly, or serve this folder using `python3 -m http.server 8080` and visit `http://localhost:8080/`. All game files ship in this repository. No build step. Node.js is only needed for development tests.
@@ -39,10 +45,15 @@ Open `index.html` directly, or serve this folder using `python3 -m http.server 8
 
 ```sh
 node tests/simulation.cjs
+node tests/engine-regression.cjs
 npm install --no-save playwright
 npx playwright install chromium
 node tests/browser.cjs
 node tests/evidence.cjs
+node tests/interaction.cjs
+node tests/resilience.cjs
+node tests/controls.cjs
+node tests/coverage.cjs
 ```
 
 - `engine.js` contains the local game rules. `cases.js` and `extras.js` contain the bilingual puzzles. `game.js` handles interactions, rendering and saves.

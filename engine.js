@@ -42,11 +42,43 @@ const H = ((cases) => {
   const order=s=>shuffle([0,1,2],random((Math.imul(s.seed+13,2654435761)^Math.imul(s.pos+1,6971))>>>0))
   const owns=(s,i)=>s.owned.includes(i)
   const price=(s,i)=>upgrades[i].cost
-  const freeScan=s=>owns(s,({pay:0,terms:5,integrity:3,review:7})[current(s).cat])
+  const crewTarget=s=>s.daily?3:4
+  const scanUpgrade={pay:0,terms:5,integrity:3,review:7}
+  const freeScan=s=>owns(s,scanUpgrade[current(s).cat])
   const freeHint=s=>owns(s,5)||(owns(s,1)&&current(s).cat==='terms')
   const correctToday=s=>s.history.slice(s.pos-s.pos%4).filter(x=>x.correct).length
   const packetIndex=s=>Math.floor(s.pos/4)
   const papers=s=>shuffle([0,1,2,3],random((Math.imul(s.seed+315,24751)^Math.imul(s.pos,45247))>>>0))
+  // Daily cannot earn the 115 needed for coaching + Quality circle before
+  // its last shift. Story can still buy it at the penultimate break.
+  function futureOnly(s,i){
+    if(i===9)return s.daily||s.pos>=s.deck.length-4
+    if(s.phase!=='play'||s.pos<s.deck.length-4)return false
+    const remaining=s.deck.slice(s.pos).map(id=>cases[id].cat)
+    const scan=cat=>remaining.includes(cat)&&(current(s).cat!==cat||s.removed===-1)
+    const combo=next=>s.coins>=price(s,i)+price(s,next)
+    // Keep an otherwise expired prerequisite if its specialist can still
+    // be bought and used together with it.
+    switch(i){
+      case 0:return !scan('pay')&&!(combo(4)&&remaining.some(c=>c==='pay'||c==='integrity'))
+      case 1:return !remaining.includes('terms')&&!combo(5)
+      case 2:return !remaining.includes('review')&&!combo(6)
+      case 3:return !scan('integrity')&&!(combo(7)&&(scan('review')||remaining.includes('integrity')))
+      case 4:return !remaining.some(c=>c==='pay'||c==='integrity')
+      case 5:return remaining.length===1&&current(s).cat==='terms'&&s.removed!==-1
+      case 7:return !scan('review')&&!remaining.includes('integrity')
+      case 8:return !remaining.some((cat,j)=>(j>0||s.removed===-1)&&!owns(s,scanUpgrade[cat]))
+      case 10:return s.streak+remaining.length<4||(remaining.length===1&&!combo(11))
+      case 11:return s.streak+remaining.length<4
+      default:return false
+    }
+  }
+  function canBuy(s,i){
+    if(!Number.isInteger(i)||i<0||i>=upgrades.length)return false
+    const u=upgrades[i]
+    return (s.phase==='play'||s.phase==='break')&&!owns(s,i)&&s.coins>=u.cost&&
+      (u.need<0||owns(s,u.need))&&!futureOnly(s,i)
+  }
   function award(s,n){s.coins+=n;s.earned+=n}
   function act(s,action,i) {
     if(s.phase==='won'||s.phase==='lost')return false
@@ -66,9 +98,8 @@ const H = ((cases) => {
       }
     }
     if(action==='buy'){
+      if(!canBuy(s,i))return false
       const u=upgrades[i]
-      if(!['play','break'].includes(s.phase)||!Number.isInteger(i)||!u||owns(s,i)||s.coins<u.cost||
-        (u.need>=0&&!owns(s,u.need)))return false
       s.coins-=u.cost;s.used+=u.cost;s.owned.push(i)
       if(i===8&&s.phase==='play')s.focus++
       return true
@@ -130,14 +161,15 @@ const H = ((cases) => {
     if(!s||s.v!==1||typeof s.daily!=='boolean'||!Number.isSafeInteger(s.seed)||s.seed<0||
        !['play','result','break','won','lost'].includes(s.phase))return false
     const docs=a=>Array.isArray(a)&&a.length<=2&&new Set(a).size===a.length&&a.every(i=>[0,1,2,3].includes(i))
-    if(!docs(s.pins)||!Array.isArray(s.packets)||s.packets.length>7||
+    if(!docs(s.pins)||!Array.isArray(s.packets)||s.packets.length!==7||
        !s.packets.every(x=>x==null||docs(x.ids)&&x.ids.length===2&&x.correct===x.ids.every(i=>i<2)))return false
     if(!['pos','trust','coins','earned','used','score','streak','right','paid','best','focus','bonus','healed']
       .every(k=>Number.isSafeInteger(s[k])&&s[k]>=0))return false
     if(!Array.isArray(s.deck)||JSON.stringify(s.deck)!==JSON.stringify(start(s.seed,s.daily).deck)||
       s.pos>=s.deck.length||s.trust>100||s.focus>3||s.coins!==s.earned-s.used||
       !Array.isArray(s.owned)||new Set(s.owned).size!==s.owned.length||
-      !s.owned.every(i=>Number.isInteger(i)&&upgrades[i]&&(upgrades[i].need<0||owns(s,upgrades[i].need)))||
+      !s.owned.every((i,j)=>Number.isInteger(i)&&upgrades[i]&&(upgrades[i].need<0||
+        s.owned.slice(0,j).includes(upgrades[i].need)))||
       s.used!==s.owned.reduce((x,i)=>x+price(s,i),0))return false
     if(![-1,0,1,2].includes(s.removed)||s.removed===order(s).indexOf(0)||![-1,0,1,2].includes(s.plan)||
       typeof s.hinted!=='boolean'||typeof s.guard!=='boolean'||!Array.isArray(s.history)||
@@ -145,9 +177,31 @@ const H = ((cases) => {
       !s.history.every((x,j)=>x&&x.id===s.deck[j]&&[0,1,2].includes(x.choice)&&x.correct===(x.choice===0)))return false
     if(!s.history.every(x=>[x.points,x.coins,x.trust].every(Number.isSafeInteger)&&typeof x.hint==="boolean"&&typeof x.scan==="boolean")||
       s.score!==s.history.reduce((n,x)=>n+x.points,0)||s.paid!==s.history.reduce((n,x)=>n+cases[x.id].paid,0)||s.right!==s.history.filter(x=>x.correct).length)return false
+    // Validate against what actually happened. An upgrade can have been
+    // bought mid-shift, so ownership alone does not imply an active guard.
+    let streak=0,best=0
+    for(const x of s.history){
+      streak=x.correct?streak+1:0
+      best=Math.max(best,streak)
+      if(x.correct){
+        if(x.trust<0||x.trust>8||x.points<70||x.points>280)return false
+        if(streak<3?x.coins!==10:x.coins!==13&&!(owns(s,10)&&x.coins===16))return false
+      }else if(x.trust>=0||x.trust< -17||x.points!==0||x.coins!==2)return false
+    }
+    if(streak!==s.streak||best!==s.best||(s.pos<4)!==(s.plan===-1)||
+      s.focus>1+Number(owns(s,8))+Number(s.plan===2)||
+      s.guard&&(!owns(s,9)||s.daily||s.pos<8||s.history.slice(s.pos-s.pos%4).some(x=>!x.correct)))return false
+    if(s.removed!==-1&&s.removed!==order(s).indexOf((s.pos+s.seed)%2+1))return false
+    if(s.phase!=='play'){
+      const last=s.history.at(-1)
+      if(s.hinted!==last.hint||(s.removed!==-1)!==last.scan||order(s)[s.removed]===last.choice)return false
+    }
+    const puzzle=s.phase==='break'&&!s.daily
+    if(!puzzle&&s.pins.length||s.packets.some((x,j)=>x&&(s.daily||j>=packetIndex(s)+Number(puzzle))))return false
+    if(puzzle&&s.packets[packetIndex(s)]&&s.packets[packetIndex(s)].ids.join()!==s.pins.join())return false
     return (s.phase!=='break'||(s.pos%4===3&&s.pos<s.deck.length-1))&&(s.phase!=='won'||s.pos===s.deck.length-1)&&
       (s.phase==='result'||(s.phase==='lost')===(s.trust===0))
   }
-  return {start,act,cases,upgrades,order,current,price,owns,valid,freeScan,freeHint,correctToday,papers,packetIndex}
-})(typeof module==='undefined'?CASES:require('./cases.js'))
+  return {start,act,cases,upgrades,order,current,price,owns,canBuy,futureOnly,crewTarget,valid,freeScan,freeHint,correctToday,papers,packetIndex}
+})(typeof module==='undefined'?(typeof CASES==='undefined'?[]:CASES):require('./cases.js'))
 if(typeof module!=='undefined')module.exports=H

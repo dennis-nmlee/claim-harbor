@@ -70,7 +70,7 @@ const CASES = [
   {
     avatar: 5, cat: 'review',
     title: ['A missing referral', '缺少转诊单'],
-    facts: ['A specialist billed $140. The visit note mentions a referral but the referral itself is missing.', '专科就诊收费 $140。就诊记录提到转诊，但未附转诊单。'],
+    facts: ['A planned specialist visit cost $140. The visit note mentions a referral but the referral itself is missing.', '本次预约的专科就诊收费 $140。就诊记录提到转诊，但未附转诊单。'],
     rule: ['For planned specialist visits, obtain a dated referral. Accept a copy after the visit.', '预约专科就诊须有注明日期的转诊单，可在就诊后补交副本。'],
     choices: [['Request a referral copy', '索取转诊单副本'], ['Pay $140', '赔付 $140'], ['Decline permanently', '直接拒赔结案']],
     hint: ['A reference to a document is different from the document itself.', '记录中提到转诊，是否等于已提交转诊单？'],
@@ -144,7 +144,7 @@ const CASES = [
   {
     avatar: 10, cat: 'terms',
     title: ['Renewal at midnight', '午夜续保'],
-    facts: ['The old plan ended June 30. Renewal began July 1 without a gap. A July 1 receipt shows $160.', '旧保单 6 月 30 日到期，新保单 7 月 1 日无缝续保。7 月 1 日的收据为 $160。'],
+    facts: ['The old plan ended June 30. Renewal began July 1 without a gap. The July 1 visit cost $160.', '旧保单 6 月 30 日到期，新保单 7 月 1 日无缝续保。7 月 1 日的就诊费用为 $160。'],
     rule: ['Renewals without a gap skip the waiting period. Pay 75% of each visit under the active plan.', '连续续保免等待期。按就诊时生效的保单赔付每次费用的 75%。'],
     choices: [['Pay $120 under renewal', '按续保保单赔付 $120'], ['Apply a new waiting period', '重新计算等待期'], ['Bill the old plan', '使用旧保单额度']],
     hint: ['Look for any day without cover between the two contracts.', '两份合同之间是否有一天保障中断？'],
@@ -260,7 +260,7 @@ const CASES = [
   {
     avatar: 5, cat: 'review',
     title: ['The referral appeal', '转诊申诉'],
-    facts: ['On appeal, the clinic supplies a verified referral dated two days before the $140 specialist visit.', '申诉中，诊所补交了已核实的转诊单，签发日期早于 $140 专科就诊两天。'],
+    facts: ['The claim was denied after the referral deadline passed. On appeal, the clinic supplies a verified referral dated two days before the $140 specialist visit.', '转诊单逾期未交，申请随后被拒。申诉时，诊所补交了已核实的转诊单，签发日期早于这次 $140 的专科就诊两天。'],
     rule: ['Reopen on new evidence. A referral issued before the visit qualifies even if filed later. Pay in full.', '有新证据时重审。转诊单只要在就诊前签发，之后补交也有效。全额赔付。'],
     choices: [['Reopen and pay $140', '重审并赔付 $140'], ['Uphold the denial', '维持拒赔'], ['Require a new referral', '要求重新开转诊单']],
     hint: ['Separate the date of issue from the date of upload.', '区分签发日期和上传日期。'],
@@ -336,7 +336,7 @@ const CASES = [
     rule: ['Remove guest fees and other payments. Deduct $50, then pay 80% up to the annual balance.', '剔除陪护费和其他已赔金额。扣除 $50 免赔额后赔付 80%，不超过年度余额。'],
     choices: [['Pay $320', '赔付 $320'], ['Pay $340', '赔付 $340'], ['Pay $310', '赔付 $310']],
     hint: ['Subtract three amounts before applying 80%. Compare with the balance last.', '先减去三笔金额，再乘 80%，最后与剩余额度比较。'],
-    why: ['($600 − $50 − $100 − $50) × 80% = $320. The $340 balance covers it, leaving $20 for later.', '($600 − $50 − $100 − $50) × 80% = $320。年度余额充足，赔付后剩 $20。'],
+    why: ['($600 − $50 − $100 − $50) × 80% = $320. The $340 balance covers it, leaving $20 for later.', '($600 − $50 − $100 − $50) × 80% = $320。年度余额为 $340，赔付后剩 $20。'],
     paid: 320
   }
 ]

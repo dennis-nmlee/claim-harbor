@@ -18,7 +18,23 @@
 </head>
 <body>
   <div id="bay" aria-hidden="true"><div class="glints"></div></div>
-  <div id="app"><noscript>Enable JavaScript to play. 请启用 JavaScript。</noscript></div>
+  <div id="recovery" style="position:relative;max-width:330px;margin:12vh auto 0;padding:24px;border-radius:20px;background:#fffef9;color:#103556;font:16px/1.5 system-ui,sans-serif;text-align:center">
+    <strong>Claim Harbor · 理赔港湾</strong>
+    <p id="arrival" role="status">Opening the desk…<br><span lang="zh-CN">正在开启理赔台…</span></p>
+    <noscript>Enable JavaScript to play. 请启用 JavaScript。</noscript>
+    <button id="retry" hidden style="margin-top:14px;min-height:46px;padding:8px 26px;background:#007060;color:white;border:0;border-radius:12px" onclick="location.reload()">Retry · 重试</button>
+  </div>
+  <script>
+    function showRecovery(){
+      const message=document.getElementById('arrival')
+      if(!message)return
+      message.innerHTML='Some game files could not load. Check your connection and retry.<br><span lang="zh-CN">部分游戏文件未能载入。请检查网络后重试。</span>'
+      document.getElementById('retry').hidden=false
+    }
+    document.addEventListener('DOMContentLoaded',showRecovery,{once:true})
+    setTimeout(showRecovery,10000)
+  </script>
+  <div id="app"></div>
   <dialog id="modal" aria-labelledby="modalName"></dialog>
   <div id="notice" role="status"></div><div id="fx" aria-hidden="true"></div>
   <audio id="chime" src="assets/stamp.wav" preload="none"></audio>

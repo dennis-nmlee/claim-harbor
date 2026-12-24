@@ -1,26 +1,82 @@
 'use strict'
 const $=q=>document.querySelector(q), app=$('#app'),modal=$('#modal')
 const memory=new Map()
-const read=k=>{
- if(memory.has(k))return memory.get(k)
- try{return JSON.parse(localStorage.getItem('harbor-'+k))}catch{return null}
+function read(k){
+ try{return JSON.parse(memory.get(k)??localStorage.getItem('harbor-'+k))}catch{return null}
 }
-const put=(k,v)=>{
- try{localStorage.setItem('harbor-'+k,JSON.stringify(v));memory.delete(k);return true}
- catch{memory.set(k,v);return false}
+function put(k,v){
+ const value=JSON.stringify(v)
+ try{localStorage.setItem('harbor-'+k,value);memory.delete(k);return true}
+ catch{memory.set(k,value);return false}
+}
+// Compare the content as well as a per-run revision to detect legacy tabs
+// and distinguish a deliberate restart with otherwise identical progress.
+function diskVersion(k){
+ try{return JSON.stringify([localStorage.getItem('harbor-'+k+'-revision'),localStorage.getItem('harbor-'+k)])}
+ catch{return null}
 }
 const today=()=>Number(new Date().toISOString().slice(0,10).replaceAll('-',''))
 let zh=read('language')==='zh'||(!read('language')&&navigator.language.toLowerCase().startsWith('zh'))
-let sound=read('sound')===true, still=read('still')===true
+let sound=read('sound')===true, still=read('still')===true, soundFailed=false
 const datestring=n=>String(n).replace(/^(....)(..)(..)$/, '$1-$2-$3')
 let mode=read('mode')==='daily'?'daily':'story'
-function resume(key){
-  const save=read(key)
-  if(save&&H.valid(save)&&save.daily===(key==='daily')&&(!save.daily||save.seed===today()))return save
-  return key==='daily'?H.start(today(),true):H.start()
+const volatileVersions=new Map()
+let lastValid,s,screen='',saved=true,timer,expected,clockTimer
+function validFor(state,key){
+ return H.valid(state)&&state.daily===(key==='daily')
 }
-if(mode==='daily'&&read('daily')?.seed!==today())mode='story'
-let s=resume(mode),screen='',saved=true,timer
+function resume(key,allowExpired=false){
+ for(const candidate of [read(key),read(key+'-backup')]){
+  if(validFor(candidate,key)&&(!candidate.daily||allowExpired||candidate.seed===today()))return candidate
+ }
+ return key==='daily'?H.start(today(),true):H.start()
+}
+function restore(key,initial=false){
+ mode=key
+ const disk=diskVersion(mode)
+ expected=volatileVersions.has(mode)?volatileVersions.get(mode):disk
+ s=resume(mode,initial)
+ lastValid=JSON.stringify(s)
+ saved=disk!==null&&!memory.has(mode)
+ if(!initial)saved=put('mode',mode)&&saved
+}
+function expired(){return s.daily&&s.seed!==today()}
+function checkDay(){
+ if(!expired())return false
+ if(screen!=='rollover')panel('rollover')
+ return true
+}
+function scheduleDay(){
+ clearTimeout(clockTimer)
+ checkDay()
+ clockTimer=setTimeout(scheduleDay,86400000-Date.now()%86400000+50)
+}
+function bestWin(){
+ const best=read(s.daily?'daily-best':'best')
+ return best&&(!s.daily||s.seed===best.seed)&&Number.isSafeInteger(best.score)?best.score:null
+}
+function save(restart=false){
+ if(checkDay())return false
+ if(expected!==diskVersion(mode)){panel('sync');return false}
+ const old=read(mode),meta=read(mode+'-revision')
+ const fresh=restart||!validFor(old,mode)||old.seed!==s.seed
+ const version=fresh||!meta||!Number.isSafeInteger(meta.revision)?
+   {run:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),revision:1}:
+   {run:meta.run,revision:meta.revision+1}
+ const ok=put(mode,s)
+ if(ok){
+   put(mode+'-revision',version)
+   const previous=JSON.parse(lastValid)
+   if(restart||previous.seed!==s.seed)put(mode+'-backup',s)
+   else if(lastValid!==JSON.stringify(s))put(mode+'-backup',previous)
+   lastValid=JSON.stringify(s)
+   volatileVersions.delete(mode)
+   expected=diskVersion(mode)
+ }else volatileVersions.set(mode,expected)
+ saved=put('mode',mode)&&ok
+ if(s.phase==='won'&&(bestWin()??-1)<s.score)put(s.daily?'daily-best':'best',{score:s.score,seed:s.seed})
+ return true
+}
 const t=(a,b)=>zh?b:a, L=pair=>pair[Number(zh)]
 const names=[['Mia Chen','陈米娅'],['Leo Hart','里奥'],['Zoe Brooks','佐伊'],['Wei Lin','林伟'],['Dev Rao','德夫'],['June Bell','琼'],['Lily Reed','莉莉'],['Kai Zhou','周凯'],['Theo Vale','西奥'],['Noor Ali','努尔'],['Anna Liu','刘安娜'],['Sam Cole','山姆']]
 const shifts=[['First arrivals','初到港湾'],['The fine print','条款细节'],['Dates matter','日期之谜'],['Second opinions','复核会诊'],['Split bills','多方分摊'],['Hidden patterns','追踪疑点'],['Appeal hearing','申诉复审'],['Storm tide','风暴来袭']]
@@ -34,7 +90,7 @@ const fmt=n=>n>0?'+'+n:String(n)
 const face=(i,size)=>`<span class="face" aria-hidden="true" style="--d:${size}px;background-position:${(i%4)*100/3}% ${Math.floor(i/4)*50}%"></span>`
 const attrs=(a,label='')=>`data-a="${a}" ${label?'aria-label="'+label+'" title="'+label+'"':''}`
 const tool=(a,l,b,cls='')=>`<button class="tool ${cls}" ${attrs(a,l)}>${b}</button>`
-const btn=(a,html,cls='primary',disable=false)=>`<button class="${cls}" ${attrs(a)} ${disable?'disabled':''}>${html}</button>`
+const btn=(a,html,cls='primary',disable=false,name='')=>`<button class="${cls}" ${attrs(a,name)} ${disable?'disabled':''}>${html}</button>`
 const badge=(i,text)=>`<span class="badge">${item(i,21)}${text}</span>`
 const label=(i,txt)=>`<span class="lab">${icon(i,17)}${txt}</span>`
 const trustName=()=>t('Trust','信任')
@@ -42,14 +98,6 @@ const coinsName=()=>t('Coins','金币')
 const scoreName=()=>t('Score','得分')
 const dayName=(d=day())=>t('Day '+d,'第 '+d+' 天')
 const done=()=>s.phase==='won'||s.phase==='lost'
-function save(){
-  const runSaved=put(mode,s)
-  saved=put('mode',mode)&&runSaved
-  if(done()&&s.phase==='won'){
-    const k=s.daily?'daily-best':'best', old=read(k)
-    if(!old||old.score<s.score||s.daily&&old.seed!==s.seed)put(k,{score:s.score,seed:s.seed})
-  }
-}
 function header(){
  const lang=t('简中','EN'),trust=trustName()
  return `<header>
@@ -68,7 +116,7 @@ function header(){
  </div></header>`
 }
 function dock(){
- const ups=!done()&&s.phase!=='result'&&H.upgrades.some((u,i)=>!H.owns(s,i)&&s.coins>=u.cost&&(u.need<0||H.owns(s,u.need)))
+ const ups=H.upgrades.some((u,i)=>H.canBuy(s,i))
  return `<nav aria-label="${t('Game menu','游戏菜单')}">${[
   ['desk',t('Claims','理赔台'),s.daily?'story':'queue'],['upgrades',t('Upgrades','升级'),'upgrades'],
   ['book',t('Casebook','卷宗'),'book'],['trophy',t('Badges','勋章'),'badges'],
@@ -99,7 +147,10 @@ function options(c){
  ${btn('hint',item('hint',22)+t('Hint','提示'),'aid',s.hinted)}
  ${btn('scan',item('scan',22)+t('Scan','扫描')+' <b>'+(H.freeScan(s)?'∞':s.focus)+'</b>','aid',s.removed>=0||(!H.freeScan(s)&&!s.focus))}
  </div></div>
- ${s.hinted?`<div class="tip">${L(c.hint)} <small>${H.freeHint(s)?t('Full points','不扣分'):t('−30 possible points','可得分数减 30')}</small></div>`:''}
+ ${s.hinted||s.removed>=0?`<div class="tip" tabindex="-1">
+   ${s.hinted?L(c.hint)+'<small>'+(H.freeHint(s)?t('Full points','不扣分'):t('−30 possible points','可得分数减 30'))+'</small>':''}
+   ${s.removed>=0?'<small>'+t('Scan ruled out ','扫描已排除选项 ')+'ABC'[s.removed]+'</small>':''}
+ </div>`:''}
  <div class="options">${H.order(s).map((j,i)=>btn('answer:'+i,`<b>${'ABC'[i]}</b><span>${L(c.choices[j])}</span>${icon('right',19)}`,'answer',i===s.removed)).join('')}</div>`
 }
 function outcome(c){
@@ -113,9 +164,10 @@ function outcome(c){
  <p>${L(c.why)}</p>
  <div class="rewards">${badge('heart',fmt(x.trust))}${badge('coin',fmt(x.coins))}${badge('star',fmt(x.points))}</div>
  </div>
- <div class="recap">${btn('record:'+s.pos,icon('book',18)+t('Review file','查看案件'),'simple')}
- <span>${t('Paid now','本次赔付')} <b>${amt(c.paid)}</b></span></div>
- ${btn('next',next+icon('arrow'))}`
+ <div class="recap">
+ <span>${t('Paid now','本次赔付')} <b>${amt(c.paid)}</b></span>
+ ${btn('record:'+s.pos,icon('book',18)+t('Review file','查看案件'),'simple')}
+ ${btn('next',next+icon('arrow'))}</div>`
 }
 function breakCard(){
  const hit=H.correctToday(s)
@@ -133,17 +185,18 @@ function breakCard(){
  </section>`
 }
 function summary(){
- const win=s.phase==='won',key=s.daily?'daily-best':'best'
+ const win=s.phase==='won'
  return `<section class="summary paper">${item(win?'trophy':'heart',75)}
  <h1>${win?t('Harbor secured!','守护港湾！'):t('Trust ran out','信任已耗尽')}</h1>
  <p>${win?t('You kept the claims desk open through every shift.','你顺利完成了所有班次。'):t('The review team took over. Every case was checked before payment.','复核团队已接手。每宗案件均先复核后赔付。')}</p>
  ${metrics()}
- <p>${t('Best winning score','最佳通关成绩')} · ${Number(read(key)?.score)||0}</p>
+ <p>${t('Best winning score','最佳通关成绩')} · ${bestWin()??'—'}</p>
  ${btn('book',icon('book')+t('Review decisions','回顾决定'),'secondary')}
  ${btn('reset',icon('reset')+t('Play again','再来一局'))}
  </section>`
 }
 function render(move=false){
+ clearTimeout(timer);$('#notice').textContent=''
  document.documentElement.lang=zh?'zh-CN':'en'
  document.body.classList.toggle('still',still)
  const c=H.current(s)
@@ -164,7 +217,7 @@ function badges(){
  ['desk','First file','初次核赔',s.right,1,'correct calls','正确判案'],
  ['fire','On a roll','势如破竹',s.best,6,'in a row','次连对'],
  ['star','Sharp eye','明察秋毫',s.history.filter(x=>x.correct&&!x.scan&&!x.hint).length,8,'unassisted calls','独立判对'],
- ['upgrades','Crew builder','组建团队',s.owned.length,4,'upgrades','项升级'],
+ ['upgrades','Crew builder','组建团队',s.owned.length,H.crewTarget(s),'upgrades','项升级'],
  ['scan','Pattern seeker','追踪线索',s.history.filter(x=>x.correct&&CASES[x.id].cat==='integrity').length,s.daily?2:6,'integrity calls','异常案件判对'],
  ['heart','Trusted voice','深得信赖',s.trust,s.daily?50:95,'trust','信任'],
  ['trophy','Keeper of the bay','港湾守护者',Number(s.phase==='won'),1,'completed run','次通关']
@@ -176,18 +229,26 @@ function shop(){
  return `<div class="balance">${badge('coin',s.coins)} ${locked?t('Resume play to buy upgrades.','请在核赔或换班时购买。'):t('Upgrades last for this run.','升级在本局内持续生效。')}</div>`+
  H.upgrades.map((u,i)=>{
   const have=H.owns(s,i),need=u.need>=0&&!H.owns(s,u.need)
+  const unavailable=H.futureOnly(s,i)
+  const reason=have?t('Owned','已有'):
+   unavailable?(s.daily&&i===9?t('Story only · activates next shift','仅故事模式 · 下一班生效'):t('No eligible cases left','剩余案件无法触发')):
+   need?t('Requires ','需先购买')+L(H.upgrades[u.need].name):
+   done()?t('Run complete','本局结束'):locked?t('Continue to buy','继续后可购买'):
+   s.coins<u.cost?t('Need '+(u.cost-s.coins)+' more coins','还需 '+(u.cost-s.coins)+' 金币'):''
+  const name=t('Buy ','购买')+L(u.name)+' · '+u.cost+t(' coins',' 金币')+(reason?' · '+reason:'')
   const status=have?icon('check')+t('Owned','已有'):item('coin',20)+u.cost
-  return `<div class="row ${have?'earned':''}"><div class="ric">${icon(u.icon,25)}</div><span><b>${L(u.name)}</b><small>${L(u.desc)}</small>
-    ${need?`<small class="needs">${icon('lock',13)} ${L(H.upgrades[u.need].name)}</small>`:''}</span>
-    ${btn('buy:'+i,status,'buy',have||locked||need||s.coins<u.cost)}</div>`
+  return `<div class="row ${have?'earned':''}" tabindex="-1"><div class="ric">${icon(u.icon,25)}</div><span><b>${L(u.name)}</b><small>${L(u.desc)}</small>
+    ${!have&&(need||unavailable)?`<small class="needs">${icon('lock',13)} ${reason}</small>`:''}</span>
+    ${btn('buy:'+i,status,'buy',!H.canBuy(s,i),name)}</div>`
  }).join('')
 }
+const verdict=x=>x.correct?t('Correct','判断正确'):t('Corrected','复核已纠正')
 function queue(){
  const start=s.pos-s.pos%4
  return subtitle(dayName()+' · '+shift(),dayName()+' · '+shift())+
  s.deck.slice(start,start+4).map((id,j)=>{
   const c=CASES[id],i=start+j,x=s.history[i]
-  return btn('record:'+i,face(c.avatar,43)+'<span><b>'+L(names[c.avatar])+'</b><small>'+L(c.title)+'</small></span>'+
+  return btn('record:'+i,face(c.avatar,43)+'<span><b>'+L(names[c.avatar])+'</b><small>'+L(c.title)+(x?' · '+verdict(x):'')+'</small></span>'+
   (x?icon(x.correct?'check':'reset'):i===s.pos?t('Now','当前'):icon('lock')),'row',!x)
  }).join('')+txt('Cases arrive in order. Select a reviewed file to see the evidence again.','案件依次到达。点选已复核的案件可重读证据。')+
  (s.plan>=0?subtitle('Shift perk · '+['Community outreach','Quality challenge','Second opinion'][s.plan],'本班加成 · '+['社区服务','质量挑战','双人复核'][s.plan]):'')+
@@ -197,7 +258,7 @@ function book(){
  if(!s.history.length)return txt('Your completed files will appear here. Review any decision to learn from the evidence.','已处理案件会保存在这里，方便回顾证据与决定。')+btn('close',t('Review the first claim','处理第一案'))
  return metrics()+s.history.map((x,i)=>{
   const c=CASES[x.id]
-  return btn('record:'+i,face(c.avatar,41)+'<span><b>#'+serial(x.id)+' · '+L(c.title)+'</b><small>'+L(c.choices[0])+'</small></span>'+icon(x.correct?'check':'reset')+icon('right',16),'row '+(x.correct?'earned':'revised'))
+  return btn('record:'+i,face(c.avatar,41)+'<span><b>#'+serial(x.id)+' · '+L(c.title)+'</b><small>'+verdict(x)+' · '+L(c.choices[0])+'</small></span>'+icon(x.correct?'check':'reset')+icon('right',16),'row '+(x.correct?'earned':'revised'))
  }).reverse().join('')
 }
 function record(i){
@@ -216,22 +277,39 @@ function help(){
  txt('Fictional scenarios, policies, codes and amounts for play only. No insurance, medical, financial or legal advice.','案件、保单、编码及金额均为虚构，仅供娱乐，不构成保险、医疗、财务或法律建议。')
 }
 function extra(){
+ if(typeof EXTRAS==='undefined'||!EXTRAS[H.packetIndex(s)])return txt('The puzzle could not load. Retry to reload the desk, or close this window to continue without the bonus.','证据拼图未能载入。可重试刷新理赔台，或关闭窗口跳过本次奖励。')+
+  btn('retry',t('Retry','重试'))+btn('close',t('Back to shift','返回换班页'),'secondary')
  const idx=H.packetIndex(s),p=EXTRAS[idx],result=s.packets[idx]
  const cards=H.papers(s).map(id=>{
    const on=s.pins.includes(id),mark=result?id<2?'check':'close':on?'check':'pin'
    return `<button ${attrs('pin:'+id)} aria-pressed="${on}" class="evidence ${result?id<2?'ok':'skip':on?'picked':''}" ${result||!on&&s.pins.length===2?'disabled':''}>
-   ${icon(mark,20)} ${L(p.docs[id])}</button>`
+   ${icon(mark,20)} ${L(p.docs[id])}
+   ${result?'<small>'+(on?t('Selected','已选'):t('Unselected','未选'))+' · '+(id<2?t('Required','必需'):t('Not needed','无需'))+'</small>':''}</button>`
  }).join('')
  return `<h3>${L(p.title)}</h3><p>${L(p.prompt)}</p>
- <b>${t('Select two documents','选择两份文件')} · ${s.pins.length}/2</b>
+ <b>${result?t('Your documents','已选材料'):t('Select two documents','选择两份文件')} · ${s.pins.length}/2</b>
  <div class="grid">${cards}</div>`+
- (result?`<h3>${result.correct?t('File complete!','材料齐全！')+badge('coin','+8'):t('Review the checked pair','查看打勾的两项')}</h3>
+ (result?`<h3 tabindex="-1">${result.correct?t('File complete!','材料齐全！')+badge('coin','+8'):t('Review the two required documents','查看两份必需文件')}</h3>
  <p>${L(p.why)}</p>`+btn('close',t('Back to shift','返回换班页')):
  txt('One attempt. Earn 8 coins for the right pair. No trust penalty.','仅限一次，选对两份文件可得 8 金币，选错不扣信任。')+
  btn('submit',t('Send for review','提交复核'),'primary',s.pins.length!==2))
 }
 function content(a,i){
  switch(a){
+  case 'sync': {
+   const latest=resume(mode)
+   return [t('This run changed in another tab','另一标签页已更新本局'),
+    txt('Your last action was paused to protect the newer save. Load it to continue.',
+        '为保护较新的存档，本次操作未生效。请载入最新进度继续。')+
+    subtitle('Saved · '+latest.history.length+' reviewed · '+latest.score+' points',
+             '最新进度 · 已复核 '+latest.history.length+' 件 · '+latest.score+' 分')+
+    btn('sync',t('Load latest save','载入最新存档'))]
+  }
+  case 'rollover':return [t('A new Daily is ready','每日挑战已更新'),
+    txt(datestring(s.seed)+' UTC has ended. You reviewed '+s.history.length+' of 8 claims and scored '+s.score+' points. Your Story is safe.',
+        datestring(s.seed)+' UTC 的挑战已结束。你已复核 '+s.history.length+'/8 件，获得 '+s.score+' 分。故事进度不受影响。')+
+    btn('rollover',t('Play today’s challenge','进入今日挑战'))+
+    btn('toStory',t('Return to Story','返回故事模式'),'secondary')]
   case 'extra':return [t('Evidence puzzle','证据拼图'),extra()]
   case 'upgrades':return [t('Team upgrades','团队升级'),shop()]
   case 'queue':return [t('Shift queue','本班案件'),queue()]
@@ -248,6 +326,7 @@ function content(a,i){
    ['still',t('Reduce motion','减少动态效果'),still?t('On','开启'):t('Use device setting','跟随系统')],
    ['help',t('How to play','玩法说明'),icon('right')]
   ].map(([a,b,c])=>btn(a,'<span>'+b+'</span><b>'+c+'</b>','row')).join('')+
+  (soundFailed?txt('Sound unavailable. Enable it again to retry.','音效无法载入，可再次开启重试。'):'')+
   txt(saved?'Saved locally in this browser.':'Local storage unavailable.',saved?'已自动保存在本机浏览器。':'本机储存不可用。')+
   btn('reset',icon('reset')+t('Restart this run','重新开始本局'),'danger')+
   txt('All members and policies are fictional. This is a game, not professional advice.','会员及条款均为虚构。仅供游戏娱乐，不构成专业意见。')]
@@ -257,7 +336,7 @@ function content(a,i){
    const d=a==='daily',other=resume(a),same=mode===a&&other.seed===s.seed
    return [d?t('Daily challenge','每日挑战'):t('Story mode','故事模式'),
    `<div class="center">${item(d?'daily':'desk',65)}<h3>${d?datestring(other.seed)+' UTC':t('Eight days in the harbor','港湾八日')}</h3></div>`+
-   (d?txt('Eight cases, two shifts, 32 trust and 35 starting coins. Everyone gets the same mix today. The set refreshes at midnight UTC.','八宗案件，两班，初始 32 信任及 35 金币。每日题目相同，协调世界时零点更新。'):txt('Follow 32 linked cases across eight shifts. Protect trust and build your team.','八个班次，32 宗彼此关联的案件。守护信任，壮大团队。'))+
+   (d?txt('Eight archive files in two shifts. The files can arrive out of story order. Review each on its own. Start with 32 trust and 35 coins. Everyone gets the same set until midnight UTC.','从档案库抽取八宗案件，分两班独立复核。顺序可能与故事时间线不同。初始 32 信任、35 金币。所有人题目相同，上海时间每天上午 8 点更新。'):txt('Follow 32 linked cases across eight shifts. Protect trust and build your team.','八个班次，32 宗彼此关联的案件。守护信任，壮大团队。'))+
    txt('Each mode saves separately.','两种模式独立存档。')+
    subtitle('Completed · '+other.history.length+' / '+other.deck.length,'已处理 · '+other.history.length+' / '+other.deck.length)+
    btn(same?'close':'switch',same?t('Back to desk','返回理赔台'):other.history.length?t('Resume','继续'):t('Start','开始'))+
@@ -265,23 +344,66 @@ function content(a,i){
   }
  }
 }
+// Renders replace both the dialog controls and their openers. Several buttons
+// share an action, so preserve the occurrence as well as the action name.
+let openerKey=null
+function rememberOpener(button){
+ const selector='[data-a="'+button.dataset.a+'"]'
+ openerKey={selector,index:[...app.querySelectorAll(selector)].indexOf(button)}
+}
+function required(){return screen==='sync'||screen==='rollover'}
 function panel(a,i,keep=false){
+ const focused=keep&&modal.contains(document.activeElement)?document.activeElement.dataset.a:null
  const scroll=keep?modal.scrollTop:0
  const [title,body]=content(a,i)
  screen=a
- modal.innerHTML=`<div class="mtop"><h2 id="modalName">${title}</h2>${tool('close',t('Close','关闭'),icon('close'))}</div><div class="mbody">${body}</div>`
+ modal.innerHTML=`<div class="mtop"><h2 id="modalName">${title}</h2>${required()?'':tool('close',t('Close','关闭'),icon('close'))}</div><div class="mbody">${body}</div>`
  if(!modal.open)modal.showModal()
  modal.scrollTop=scroll
- modal.querySelector('[data-a=close]').focus({preventScroll:true})
+ let target=focused&&modal.querySelector('[data-a="'+focused+'"]')
+ if(target?.disabled)target=target.closest('.row')
+ if(focused==='submit')target=modal.querySelector('h3[tabindex]')
+ if(!target)target=modal.querySelector('button:not(:disabled)')
+ target.focus({preventScroll:true})
+ if(focused)target.scrollIntoView({block:'nearest'})
 }
-function close(){screen='';modal.close()}
+function close(force=false){
+ if(required()&&!force)return
+ screen='';modal.close()
+ if(openerKey){
+  app.querySelectorAll(openerKey.selector)[openerKey.index]?.focus({preventScroll:true})
+  openerKey=null
+ }
+}
+function announceReview(){
+ announce(verdict(s.history.at(-1))+' · '+L(H.current(s).choices[0]))
+}
 function announce(msg){
  clearTimeout(timer);$('#notice').textContent=msg
  timer=setTimeout(()=>$('#notice').textContent='',2400)
 }
 function play(){
  const a=$('#chime')
- if(sound){a.currentTime=0;a.play().catch(()=>{})}
+ if(!sound)return
+ if(a.error)a.load()
+ a.currentTime=0
+ a.play().catch(error=>{
+  if(!sound||error.name==='AbortError')return
+  sound=false;soundFailed=true;put('sound',false)
+  const button=$('header [data-a=sound]')
+  if(button){
+   button.innerHTML=icon('mute',22)
+   button.title=t('Sound unavailable · Retry','音效不可用 · 重试')
+   button.setAttribute('aria-label',button.title)
+  }
+  if(screen==='settings')panel('settings',undefined,true)
+  else {
+   const note=document.createElement('aside')
+   note.setAttribute('role','alert')
+   note.textContent=t('Sound unavailable · Tap sound to retry','音效不可用 · 点按音效重试')
+   app.append(note);setTimeout(()=>note.remove(),4500)
+  }
+ })
 }
 function celebrate(){
  if(still||matchMedia('(prefers-reduced-motion: reduce)').matches)return
@@ -291,13 +413,44 @@ function celebrate(){
   $('#fx').append(el);el.onanimationend=()=>el.remove()
  }
 }
+// Web Locks serializes competing writes across tabs on secure origins.
+// The revision comparison also protects older browsers from stale actions.
+const mutations=new Set(['hint','scan','buy','answer','next','confirm','pin','submit'])
+function dispatch(action){
+ const verb=action.split(':')[0]
+ if(!mutations.has(verb)&&!['sync','switch','toStory','rollover'].includes(verb))return run(action)
+ const origin=s,view=screen,previous=expected
+ const apply=()=>{
+   if(s===origin&&screen===view&&expected===previous)run(action)
+ }
+ if(!navigator.locks||expected===null)return apply()
+ navigator.locks.request('claim-harbor-save',apply).catch(err=>{
+   if(err.name==='SecurityError'||err.name==='NotSupportedError')apply()
+   else throw err
+ })
+}
 function run(action){
  const [a,n]=action.split(':'),i=n===undefined?undefined:Number(n)
+ if(!s)return
+ if(a==='retry'){location.reload();return}
+ if(screen==='rollover'&&(a==='rollover'||a==='toStory')){
+  close(true);restore(a==='rollover'?'daily':'story')
+  if(s.daily&&read('daily')?.seed!==s.seed&&!save(true))return
+  render(true);return
+ }
+ if(checkDay())return
+ if(screen==='sync'&&a==='sync'){
+  memory.delete(mode);memory.delete(mode+'-revision');volatileVersions.delete(mode)
+  close(true);restore(mode);render(true);return
+ }
+ if(required())return
+ if(mutations.has(a)&&expected!==diskVersion(mode)){panel('sync');return}
  const focused=document.activeElement?.dataset.a
  if(a==='close'){close();return}
  if(a==='pin'||a==='submit'){
    if(H.act(s,a,i)){
-     save();render();panel('extra',undefined,true)
+     if(!save())return
+     render();panel('extra',undefined,true)
      if(a==='pin')modal.querySelector('[data-a="pin:'+i+'"]').focus({preventScroll:true})
      else if(s.packets[H.packetIndex(s)].correct)play()
    }
@@ -305,48 +458,78 @@ function run(action){
  }
  if(a==='language'||a==='sound'||a==='still'){
   if(a==='language'){zh=!zh;put('language',zh?'zh':'en')}
-  if(a==='sound'){sound=!sound;put('sound',sound);play();if(!sound)$('#chime').pause()}
+  if(a==='sound'){soundFailed=false;sound=!sound;put('sound',sound);play();if(!sound)$('#chime').pause()}
   if(a==='still'){still=!still;put('still',still)}
   render()
+  if(a==='language'&&s.phase==='result')announceReview()
   if(screen)panel(screen,i,true)
   else document.querySelector('[data-a="'+focused+'"]')?.focus({preventScroll:true})
   return
  }
- if(a==='switch'){mode=screen;s=resume(mode);close();save();render(true);return}
+ if(a==='switch'&&(screen==='story'||screen==='daily')){
+   restore(screen);close()
+   if(s.daily&&read('daily')?.seed!==s.seed&&!save(true))return
+   render(true);return
+ }
  if(a==='confirm'){
    s=s.daily?H.start(today(),true):H.start((s.seed+1)>>>0)
-   close();save();render(true);return
+   close();if(save(true))render(true);return
  }
  if(['buy','answer','next','scan','hint'].includes(a)){
   if(!H.act(s,a,i))return
-  save();render(a==='answer'||a==='next')
+  if(!save())return
+  render(a==='answer'||a==='next')
   if(a==='buy'){play();panel('upgrades',undefined,true);return}
   if(a==='answer'){
    if(s.history.at(-1).correct){play();celebrate()}
-   announce(t('Review','复核')+' · '+L(H.current(s).choices[0]))
+   announceReview()
   }
   if(a==='next'&&s.phase==='won'){play();celebrate()}
   if(a==='scan'||a==='hint'){
-   announce(a==='scan'?t('One option removed','已排除一个选项'):L(H.current(s).hint))
-   $('.answer:not(:disabled)').focus({preventScroll:true})
+   const clue=$('.tip')
+   clue.focus({preventScroll:true})
+   clue.scrollIntoView({block:'nearest'})
   }
   return
  }
  panel(a,i)
 }
+// The next file may put an answer directly beneath the last Next button.
+// Ignore only repeated pointer taps in that spot, never keyboard activation.
+let lastNext=null
 document.addEventListener('click',e=>{
  const button=e.target.closest('button[data-a]')
- if(button&&!button.disabled)run(button.dataset.a)
+ if(button&&!button.disabled){
+   const action=button.dataset.a
+   if(e.detail&&lastNext&&(action.startsWith('answer:')||action.startsWith('next:'))&&e.timeStamp-lastNext.time<320&&
+      Math.hypot(e.clientX-lastNext.x,e.clientY-lastNext.y)<=16){
+     e.preventDefault()
+     $('h1')?.focus({preventScroll:true})
+     return
+   }
+   lastNext=e.detail&&action.split(':')[0]==='next'?{time:e.timeStamp,x:e.clientX,y:e.clientY}:null
+   if(!modal.open)rememberOpener(button)
+   dispatch(action)
+ }
  if(e.target===modal){
    const b=modal.getBoundingClientRect()
    if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close()
  }
 })
-modal.addEventListener('cancel',()=>{screen=''})
+modal.addEventListener('cancel',e=>{e.preventDefault();close()})
 document.addEventListener('keydown',e=>{
- if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||modal.open)return
- if(s.phase==='play'&&/^[abcABC]$/.test(e.key)){e.preventDefault();run('answer:'+'abc'.indexOf(e.key.toLowerCase()))}
- if(s.phase==='result'&&e.key==='Enter'&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();run('next')}
+ if(!s||e.repeat||e.ctrlKey||e.altKey||e.metaKey||modal.open)return
+ if(s.phase==='play'&&/^[abcABC]$/.test(e.key)){e.preventDefault();dispatch('answer:'+'abc'.indexOf(e.key.toLowerCase()))}
+ if(s.phase==='result'&&e.key==='Enter'&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();dispatch('next')}
 })
-save();render()
+if(typeof H!=='undefined'&&typeof item==='function'&&typeof icon==='function'&&
+   typeof CASES!=='undefined'&&CASES.length===32&&getComputedStyle(document.documentElement).getPropertyValue('--bar')){
+ restore(mode,true)
+ render()
+ $('#recovery')?.remove()
+ scheduleDay()
+ window.addEventListener('focus',checkDay)
+ window.addEventListener('pageshow',checkDay)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDay()})
+}
 
