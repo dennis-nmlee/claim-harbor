@@ -23,6 +23,49 @@ function locked(s,i){
   assert.equal(JSON.stringify(s),before)
 }
 
+// Every pattern of first-shift choices reaches the first staffing decision.
+// The free-hint and reduced-penalty window closes before the fifth file.
+for(let bits=0;bits<16;bits++){
+  const game=H.start()
+  let correct=0
+  for(let i=0;i<4;i++){
+    const good=!!(bits&(1<<i)),streak=game.streak
+    assert.equal(H.freeHint(game),true)
+    move(game,'hint')
+    play(game,good)
+    const entry=game.history.at(-1)
+    assert.equal(entry.trust,good?3:-7)
+    assert.equal(entry.points,good?100+10*streak:0)
+    if(good)correct++
+  }
+  assert.equal(game.phase,'break')
+  assert.equal(game.trust,42+10*correct)
+  move(game,'next',2)
+  assert.equal(H.freeHint(game),false)
+  const alternate=structuredClone(game)
+  move(game,'hint')
+  play(game)
+  assert.equal(game.history.at(-1).points,70+10*alternate.streak)
+  play(alternate,false)
+  assert.equal(alternate.history.at(-1).trust,-17)
+}
+// A saved opening result from the previous edition keeps its original
+// score or trust cost. Only new decisions use the introductory rules.
+for(const good of [true,false]){
+  const old=H.start(42)
+  move(old,'hint')
+  move(old,'answer',H.order(old).indexOf(good?0:1))
+  if(good)old.score=old.history[0].points=70
+  else {old.trust=53;old.history[0].trust=-17}
+  assert.ok(H.valid(old))
+  const resumed=JSON.parse(JSON.stringify(old))
+  move(resumed,'next')
+  play(resumed,false)
+  assert.deepEqual(resumed.history[0],old.history[0])
+  assert.equal(resumed.score,old.score)
+  assert.equal(resumed.trust,old.trust-7)
+}
+
 // Verify a reachable three-upgrade route for every UTC date in ten years.
 // Buy two tools before case five. Defer one for a category yet to appear.
 for(const d=new Date('2024-01-01');d.getUTCFullYear()<2034;d.setUTCDate(d.getUTCDate()+1)){
@@ -108,4 +151,4 @@ facts(14,/July 1 visit/,/7 月 1 日的就诊/)
 facts(25,/denied after the referral deadline/,/转诊单逾期.*被拒/)
 assert.deepEqual([7,14,25].map(i=>H.cases[i-1].paid),[0,120,140])
 assert.equal(H.cases.reduce((n,c)=>n+c.paid,0),3221)
-console.log('Passed upgrade timing, badge routes, save invariants and bilingual cases.')
+console.log('Passed 16 openings, legacy saves, upgrade timing, badge routes, save invariants and bilingual cases.')

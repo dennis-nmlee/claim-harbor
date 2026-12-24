@@ -47,6 +47,20 @@ async function test(){
   for(let n=0;n<32;n++){
    const before=await state()
    assert.equal(before.pos,n)
+   // This run uses the default experience. Unlocks should happen without
+   // opening settings, at the first file where each tool can be used.
+   const visible=a=>p.locator('#app [data-a="'+a+'"]:visible').count().then(n=>n>0)
+   assert.equal(await visible('scan'),n>=2,'Scan at file '+(n+1))
+   assert.equal(await visible('upgrades'),n>=3,'Shop at file '+(n+1))
+   assert.equal(H.freeHint(before),n<4,'Free first-shift hints')
+   if([3,4,8,12].includes(n)){
+    await tap('upgrades')
+    const ids=await p.locator('dialog .buy').evaluateAll(els=>els.map(el=>Number(el.dataset.a.split(':')[1])).sort((a,b)=>a-b))
+    const starts=[3,3,3,3,8,8,8,8,4,12,4,12]
+    assert.deepEqual(ids,starts.flatMap((pos,id)=>pos<=n?[id]:[]),'Upgrade reveal at file '+(n+1))
+    await tap('close')
+    assert.deepEqual(await state(),before)
+   }
    if(n===4)await shot(p,'mobile')
    await tap('answer:'+H.order(before).indexOf(0))
    if(n===4)await shot(p,'decision')

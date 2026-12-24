@@ -115,6 +115,8 @@ function course(daily) {
     refuse(s, 'next')
     const before = copy(s)
     const good = selected(s)
+    const introductory = !daily && answers < 4
+    assert.equal(H.freeHint(s), introductory)
     paid += H.current(s).paid
     // Exercise both wrong choices on separate copies. An incorrect decision
     // affects the operator's record, never the member's corrected payment.
@@ -124,7 +126,9 @@ function course(daily) {
       assert.equal(trial.right, before.right)
       assert.equal(trial.streak, 0)
       assert.equal(trial.paid, paid)
-      assert.ok(trial.trust < before.trust)
+      const expectedTrust = Math.max(0, before.trust - (introductory ? 7 : 17))
+      assert.equal(trial.trust, expectedTrust)
+      assert.equal(trial.history.at(-1).trust, expectedTrust - before.trust)
     }
     const assisted = copy(before)
     move(assisted, 'hint')
@@ -133,7 +137,8 @@ function course(daily) {
     move(assisted, 'answer', good)
     move(s, 'answer', good)
     answers++
-    assert.ok(s.score > assisted.score)
+    assert.equal(s.score - assisted.score, introductory ? 0 : 30)
+    assert.equal(assisted.history.at(-1).hint, true)
     assert.equal(s.phase, 'result')
     assert.equal(s.right, answers)
     assert.equal(s.paid, paid)
@@ -186,6 +191,11 @@ function missAll(daily) {
     } else move(s, 'next')
   }
   assert.equal(s.phase, 'lost')
+  // An all-miss Story reaches the first shift choice at 42 trust. The
+  // default outreach plan restores 6, then three regular misses end it.
+  assert.equal(decisions, daily ? 2 : 7)
+  assert.deepEqual(s.history.map(x => x.trust),
+    daily ? [-17, -15] : [-7, -7, -7, -7, -17, -17, -14])
   assert.equal(s.right, 0)
   assert.equal(s.trust, 0)
   refuse(s, 'next')

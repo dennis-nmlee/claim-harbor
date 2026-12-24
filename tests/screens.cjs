@@ -62,18 +62,25 @@ async function run(){
    await p.evaluate(()=>panel('queue'));await probe('queue')
    await p.evaluate(()=>close())
    for(let i=0;i<8;i++){
-    await p.evaluate(()=>{
-     for(let j=0;j<4;j++){
+    for(let j=0;j<4;j++){
+     const file=i*4+j
+     if(file!==0)await probe('file'+(file+1))
+     await p.evaluate(()=>{
       if(!H.act(s,'answer',H.order(s).indexOf(0)))throw Error('answer')
-      if(j<3)H.act(s,'next')
-     }
-     render(true)
-    })
-    if(i===0||i===7)await probe('review'+i)
-    await p.evaluate(()=>{H.act(s,'next');render(true)})
+      render(true)
+     })
+     await probe('review'+(file+1))
+     await p.evaluate(()=>{
+      if(!H.act(s,'next'))throw Error('advance')
+      render(true)
+     })
+    }
     await probe(i===7?'final':'day'+(i+1))
     if(i===6){await p.evaluate(()=>panel('journal'));await probe('journal');await p.evaluate(()=>close())}
-    if(i<7)await p.evaluate(i=>H.act(s,'next',i%3),i)
+    if(i<7)await p.evaluate(i=>{
+     if(!H.act(s,'next',i%3))throw Error('shift')
+     render(true)
+    },i)
    }
    await p.evaluate(()=>{
     s=H.start()

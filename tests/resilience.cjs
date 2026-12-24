@@ -40,7 +40,18 @@ async function press(p, action) {
   // A deliberate next choice must be outside the 320 ms double-tap guard.
   if (action === 'begin' || action.startsWith('next')) await p.waitForTimeout(335)
 }
-const startDaily = async p => { await press(p, 'daily'); await press(p, 'switch') }
+async function startDaily(p) {
+  // New Story runs keep the Daily shortcut in settings until the full dock
+  // appears. Follow the same route a player sees on this particular file.
+  if (!await p.locator('#app [data-a=daily]:visible').count()) {
+    await press(p, 'settings')
+    if (!await dialogButton(p, 'daily').count()) {
+      await press(p, 'home')
+    }
+  }
+  await press(p, 'daily')
+  await press(p, 'switch')
+}
 async function restart(p) {
   await press(p, 'reset')
   await press(p, 'confirm')
@@ -236,7 +247,7 @@ async function recovery(ctx) {
   assert.deepEqual(await state(p), backup)
   await finish(p, 1, false)
   const recovered = await state(p)
-  assert.equal(recovered.history.at(-1).trust, -17)
+  assert.equal(recovered.history.at(-1).trust, -7)
   await p.reload()
   assert.deepEqual(await state(p), recovered)
 }
@@ -270,15 +281,37 @@ async function faults(ctx) {
   const checkpoint = await state(initial)
   assert.equal(checkpoint.phase, 'break')
   const storageState = await ctx.storageState()
-  for (const file of ['icons.js', 'art.js', 'cases.js', 'engine.js', 'game.js', 'extras.js', 'story.js',
-    'style.css', 'story.css', 'assets/faces.webp', 'assets/harbor.webp', 'assets/scenes.webp', 'assets/stamp.wav']) {
+  const files = ['icons.js', 'art.js', 'cases.js', 'engine.js', 'game.js', 'extras.js', 'story.js',
+    'style.css', 'story.css', 'assets/faces.webp', 'assets/harbor.webp', 'assets/scenes.webp', 'assets/stamp.wav',
+    'cinema.js', 'plot.js', 'receipts.js', 'desk.js', 'desk.css', 'assets/credits.webp',
+    ...Array.from({ length: 8 }, (_, index) => 'assets/day' + (index + 1) + '.webp')]
+  for (const file of files) {
+    // A sheet must actually be in use. Build legal first-file checkpoints for
+    // each shift, and a terminal save for artwork used only at the ending.
+    const day = file.match(/^assets\/day([1-8])\.webp$/)
+    const credits = file === 'assets/credits.webp'
+    const scene = day || credits || ['receipts.js', 'cinema.js', 'desk.css'].includes(file)
+    const snapshot = scene ? { ...H.start(1), started: true } : checkpoint
+    if (scene) {
+      const count = credits ? 32 : day ? (Number(day[1]) - 1) * 4 : 4
+      for (let j = 0; j < count; j++) {
+        assert.ok(H.act(snapshot, 'answer', H.order(snapshot).indexOf(0)))
+        assert.ok(H.act(snapshot, 'next'))
+        if (snapshot.phase === 'break') assert.ok(H.act(snapshot, 'next', 1))
+      }
+      assert.ok(H.valid(snapshot))
+    }
+    const saved = structuredClone(storageState)
+    const primary = saved.origins[0].localStorage.find(x => x.name === 'harbor-story')
+    primary.value = JSON.stringify(snapshot)
     // Every failure starts from a real checkpoint and a cold browser cache.
-    const isolated = await ctx.browser().newContext({ storageState, locale: 'en-US',
+    const isolated = await ctx.browser().newContext({ storageState: saved, locale: 'en-US',
       reducedMotion: 'reduce', viewport: initial.viewportSize() })
     isolated.setDefaultTimeout(12000)
-    try { await dropAsset(isolated, initial.url(), checkpoint, file) }
+    try { await dropAsset(isolated, initial.url(), snapshot, file) }
     finally { await isolated.close() }
   }
+  console.log('Recovered', files.length, 'missing resources')
 }
 
 async function dropAsset(ctx, url, checkpoint, file) {
@@ -287,6 +320,8 @@ async function dropAsset(ctx, url, checkpoint, file) {
   p.on('pageerror', e => errors.push(e.message))
   let failed = false, restored = false
   await p.route('**/*', route => {
+    // The original scene sheet is used if the new layout failed to load.
+    if (!restored && file === 'assets/scenes.webp' && new URL(route.request().url()).pathname === '/desk.css') return route.abort()
     if (!restored && new URL(route.request().url()).pathname.slice(1) === file) {
       failed = true
       return route.abort()
@@ -294,15 +329,16 @@ async function dropAsset(ctx, url, checkpoint, file) {
     return route.continue()
   })
   const retry = p.locator('#retry:visible, [data-a=retry]:visible').first()
+  const view = checkpoint.phase === 'play' ? 'main .answer' : 'main .summary'
   await p.goto(url)
-  if (file.endsWith('.js') && file !== 'extras.js') {
+  if (file.endsWith('.js') && !['extras.js', 'cinema.js', 'receipts.js', 'plot.js'].includes(file)) {
     await p.locator('#recovery').waitFor()
     assert.ok(await p.locator('#retry').isVisible(), file)
   } else if (file === 'extras.js' && !await retry.isVisible()) {
     await press(p, 'extra')
     await retry.waitFor()
   } else if (!await retry.isVisible()) {
-    assert.ok(await p.locator('main .summary').isVisible(), file)
+    assert.ok(await p.locator(view).first().isVisible(), file)
     if (file === 'assets/stamp.wav') {
       await press(p, 'settings')
       await press(p, 'sound')
@@ -323,7 +359,7 @@ async function dropAsset(ctx, url, checkpoint, file) {
   } else {
     await p.reload()
   }
-  await p.locator('main .summary').waitFor()
+  await p.locator(view).first().waitFor()
   assert.deepEqual(await state(p), checkpoint, file)
   if (file === 'extras.js') {
     await press(p, 'extra')
@@ -349,7 +385,7 @@ async function main() {
       ['CH-05 date-scoped Daily best', dailyRecords],
       ['CH-13 corrupt primary and valid backup', recovery],
       ['Story migration preserves known choices and history', resumeLegacy],
-      ['CH-09 thirteen resource failures and recovery', faults]
+      ['CH-09 resource failures and recovery', faults]
     ]
     const failed = []
     for (const [label, check] of checks) {

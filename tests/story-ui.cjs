@@ -78,6 +78,7 @@ async function test(browser,locale){
   async function tap(a){
     await button(a).tap()
     await p.evaluate(()=>navigator.locks?.request('claim-harbor-save',()=>{}))
+    if(a.startsWith('next')||a==='begin')await p.waitForTimeout(335)
     assert.deepEqual(errors,[])
   }
   async function load(saved){
@@ -130,8 +131,11 @@ async function test(browser,locale){
   await tap('begin')
   assert.equal((await state()).started,true)
   assert.equal(await p.locator('.answer').count(),3)
+  assert.equal(await p.locator('[data-a=scan]:visible').count(),0)
+  assert.equal(await p.locator('[data-a=upgrades]:visible').count(),0)
   await tap('hint')
   const first=await state()
+  assert.ok(H.freeHint(first))
   await tap('settings')
   await tap('home')
   assert.match(await text('[data-a=begin]'),zh?/继续故事/:/Continue story/)

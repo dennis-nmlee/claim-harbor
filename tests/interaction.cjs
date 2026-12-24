@@ -125,8 +125,17 @@ async function repeated(browser,width,height,locale,motion){
  await p.close()
  return Number(overlap)
 }
+async function expandTools(p){
+ await p.locator('header [data-a=settings]').focus()
+ await press(p,'Enter')
+ await p.locator('dialog [data-a=advanced]').focus()
+ await press(p,'Enter')
+ await press(p,'Escape')
+ assert.ok(await p.locator('[data-a=scan]').isVisible())
+}
 async function aids(browser,width,height){
  const p=await open(browser,width,height,'en-US')
+ await expandTools(p)
  for(const aid of ['hint','scan']){
   await p.locator('[data-a='+aid+']').focus()
   await press(p,'Enter')
@@ -145,6 +154,7 @@ async function aids(browser,width,height){
 async function panels(browser,locale){
  const zh=locale==='zh-CN'
  const p=await open(browser,390,844,locale)
+ await expandTools(p)
  const enter=async selector=>{
   await p.locator(selector).focus()
   await press(p,'Enter')

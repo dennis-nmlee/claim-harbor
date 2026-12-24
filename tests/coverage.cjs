@@ -9,7 +9,7 @@ const dict=new Map()
 async function collect(p,pass){
  for(const row of await p.coverage.stopJSCoverage()){
   const file=row.url.split('/').pop()
-  if(!['engine.js','icons.js','game.js','art.js','cases.js','extras.js','story.js'].includes(file))continue
+  if(!['engine.js','icons.js','game.js','art.js','cases.js','extras.js','story.js','cinema.js','plot.js','receipts.js','desk.js'].includes(file))continue
   for(const fn of row.functions){
    const {startOffset:start,endOffset:end,count}=fn.ranges[0]
    if(start===0&&!fn.functionName)continue
@@ -29,11 +29,17 @@ async function test(){
  if(pass==='fallback')await p.addInitScript(()=>{
    Object.defineProperty(window,'localStorage',{get(){throw new Error('storage disabled')}})
  })
+ if(pass==='fallback')await p.route('**/desk.css',route=>route.abort())
  await p.goto(src)
  await p.locator('[data-a=endings]').first().click()
  await p.keyboard.press('Escape')
  await p.locator('[data-a=begin]').click()
  await p.evaluate(()=>navigator.locks?.request('claim-harbor-save',()=>{}))
+ await p.locator('header [data-a=settings]').click()
+ await p.locator('dialog [data-a=advanced]').click()
+ await p.locator('dialog [data-a=quick]').click()
+ await p.locator('dialog [data-a=quick]').click()
+ await p.keyboard.press('Escape')
  await p.locator('header [data-a=help]').click()
  await p.keyboard.press('Escape')
  if(pass==='fallback'){
@@ -51,11 +57,21 @@ async function test(){
   run('hint');run('scan')
   for(let j=0;j<s.deck.length;j++){
    if(!H.valid(s))throw Error('rejected checkpoint')
+   if(!daily&&j===0){run('jump');run('reel:0');run('close')}
+   if(!daily&&(j===4||j===12)){
+    run('inspect')
+    run('mark:0');run('mark:0');run('mark:0');run(j===4?'mark:1':'mark:3')
+    run('verify')
+    if(!s.checks||s.checks[j].correct!==(j===4)||!H.valid(s))throw Error('Failed paper check')
+    run('close')
+   }
    if(j===4&&daily){run('upgrades');run('buy:0');run('close')}
    if(j===12){run('upgrades');run('buy:8');run('buy:9');run('close')}
    if(j===31){run('scan');run('upgrades');run('close')}
    run('answer:'+H.order(s).indexOf(0))
-   run('record:'+s.pos);run('book');run('close')
+   run('record:'+s.pos)
+   if(!daily){run('reel:'+s.pos);run('record:'+s.pos)}
+   run('book');run('close')
    run('next')
    if(s.phase==='break'){
     if(!daily){

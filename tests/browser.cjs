@@ -52,7 +52,7 @@ async function session(browser, width, height, locale, blocked = false) {
     else { await button.click(); clicks++ }
     // Wait for this input to release its cross-tab lock before inspecting the save.
     await page.evaluate(() => navigator.locks?.request('claim-harbor-save', () => {}))
-    if (a.startsWith('next')) await page.waitForTimeout(335) // intentional next decision
+    if (a === 'begin' || a.startsWith('next')) await page.waitForTimeout(335) // intentional next decision
     actions.add(a.split(':')[0])
     assert.deepEqual(errors, [])
   }
@@ -142,7 +142,22 @@ async function session(browser, width, height, locale, blocked = false) {
     assert.ok((await page.locator('main .outcome').textContent()).includes(c.why[lang]))
     await layout('result ' + (data.deck[data.pos] + 1))
   }
+  // Use the player-facing preference for the full-control matrix, including
+  // first-file Scan, the expanded shop and blocked-storage sessions.
   await begin()
+  assert.equal(await page.locator('[data-a="scan"]:visible').count(), 0)
+  assert.equal(await page.locator('[data-a="upgrades"]:visible').count(), 0)
+  const beforeAdvanced = await state()
+  await panel('settings')
+  await press('advanced')
+  await close()
+  assert.ok(await (await find('scan')).isVisible())
+  assert.ok(await (await find('upgrades')).isVisible())
+  assert.deepEqual(await state(), beforeAdvanced)
+  if (!blocked) {
+    await reload()
+    assert.ok(await (await find('scan')).isVisible(), 'Expanded tools should survive a reload')
+  }
   return { page, context, state, localeIndex, press, dialog, panel, close, act, claim, reload, layout, find, begin }
 }
 
@@ -225,7 +240,8 @@ async function desktop(browser) {
   const { page, dialog, panel, press, state, act, claim, reload, layout, close, find, localeIndex } = ui
   await layout('initial')
   assert.equal(await localeIndex(), 0)
-  assert.ok(await page.evaluate(() => getComputedStyle(document.querySelector('.glints')).animationName === 'none'))
+  assert.ok(await page.evaluate(() => !document.getAnimations().some(a=>a.playState==='running')),
+    'No animations under reduced motion')
   const first = await state()
   await page.keyboard.press('Tab')
   assert.ok(await page.evaluate(() => document.activeElement.matches('button:focus-visible')))
@@ -265,6 +281,7 @@ async function desktop(browser) {
   await reload()
   assert.ok(await page.evaluate(() => still))
   await act('hint')
+  assert.equal(H.freeHint(await state()), true)
   assert.equal(await (await find('hint')).isDisabled(), true)
   assert.ok((await page.locator('main .tip').textContent()).includes(H.cases[0].hint[0]))
   const scanned = await act('scan')

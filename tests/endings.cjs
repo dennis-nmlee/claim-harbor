@@ -80,6 +80,70 @@ for(const [args,want] of [
   [{...routes.crew,plans:mixed},'harbor']
 ])assert.equal(H.finale(run(args)),want)
 assert.equal(run(routes.relief).history.length,16)
+assert.equal(run(routes.apprentice).history.length,7)
+
+// Share prefixes, then resume each of the three choices from an independent
+// serialized checkpoint. Each leaf is a complete 32-file perfect campaign.
+function sweep(solve,invest){
+  const start=H.start(107)
+  const seen=new Set(),outcomes={}
+  function visit(s,plans){
+    assert.equal(s.phase,'play')
+    assert.equal(s.pos,4*plans.length)
+    for(let i=0;i<4;i++){
+      assert.ok(H.act(s,'answer',H.order(s).indexOf(0)))
+      assert.ok(H.act(s,'next'))
+    }
+    assert.ok(H.valid(s))
+    assert.deepEqual(H.path(s),plans)
+    if(plans.length<7){
+      assert.equal(s.phase,'break')
+      if(solve){
+        act(s,'pin',0)
+        act(s,'pin',1)
+        act(s,'submit')
+      }
+      if(invest&&plans.length===2){
+        for(const id of [0,1,2,3])act(s,'buy',id)
+      }
+      for(const id of [0,1,2]){
+        const next=roundTrip(s)
+        act(next,'next',id)
+        visit(next,plans.concat(id))
+      }
+      return
+    }
+    const code=plans.join('')
+    assert.ok(!seen.has(code))
+    seen.add(code)
+    assert.equal(s.phase,'won')
+    assert.equal(s.history.length,32)
+    assert.equal(s.trust,100)
+    assert.equal(s.paid,3221)
+    assert.equal(s.score,4650)
+    const counts=[0,1,2].map(id=>plans.filter(choice=>choice===id).length)
+    assert.deepEqual(H.storyStats(s),{plans:counts,packets:solve?7:0,integrity:8})
+    assert.equal(s.earned,500+15*counts[1]+(solve?56:0))
+    assert.equal(s.used,invest?140:0)
+    assert.equal(s.coins,s.earned-s.used)
+    const expected=solve?(new Set(plans).size===3?'beacon':'archive'):
+      counts[0]>=4?'community':counts[1]>=4?'academy':counts[2]>=4&&invest?'crew':'harbor'
+    const actual=H.finale(roundTrip(s))
+    assert.equal(actual,expected,code)
+    outcomes[actual]=(outcomes[actual]||0)+1
+  }
+  visit(start,[])
+  assert.equal(seen.size,3**7)
+  // Each majority appears in 35×8 + 21×4 + 7×2 + 1 orders. Inclusion-
+  // exclusion gives 3^7 − 3×2^7 + 3 orders using every priority.
+  assert.deepEqual(outcomes,solve?{beacon:1806,archive:381}:
+    invest?{community:379,academy:379,crew:379,harbor:1050}:
+    {community:379,academy:379,harbor:1429})
+  console.log(seen.size+' priority orders',{solve,invest,outcomes})
+}
+sweep(false,false)
+sweep(false,true)
+sweep(true,true)
 
 // Pre-story-edition runs can resume without fabricating a missing choice.
 const old=run({legacy:true,solved:5})

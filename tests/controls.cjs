@@ -5,6 +5,7 @@
 const {chromium,webkit}=require('playwright'), {writeFileSync,existsSync}=require('fs')
 const assert=require('node:assert/strict'),path=require('path'),{pathToFileURL}=require('url')
 const H=require('../engine.js'),extras=require('../extras.js')
+const film=require('../cinema.js'),exhibits=require('../receipts.js')
 const source=pathToFileURL(path.resolve(__dirname,'../index.html')).href
 const exe=process.env.CHROMIUM||(existsSync('/tmp/chromium')?'/tmp/chromium':undefined)
 const apple=process.env.BROWSER==="webkit"
@@ -58,6 +59,17 @@ async function audit(b,L){
   await p.evaluate(()=>navigator.locks?.request('claim-harbor-save',()=>{}))
   actions.push({lang,id:a,context:meta.context,label:meta.label,position:meta.position})
  }
+ // Run from UI checkpoints. Opening a replay changes no member decisions.
+ const replay=async (j,reviewed)=>{
+  const phase=await state()
+  await click('reel:'+j,reviewed?'.mbody':'main')
+  await is('reel')
+  const captions=await p.locator('.reel figcaption').allTextContents()
+  const expected=film[j].lines.slice(0,3).map(line=>line[L])
+  if(reviewed)expected.push((phase.history[j].correct?film[j].lines[3]:film[j].correction)[L])
+  assert.deepEqual(captions,expected,'Reel '+(j+1)+' must reflect the saved choice')
+  assert.deepEqual(await state(),phase)
+ }
  const shut=async()=>{await click('close','.mtop');assert.equal(await p.locator('dialog[open]').count(),0)}
  const visit=async(a,expect=a,scope='nav')=>{await click(a,scope);await is(expect)}
  const begin=async()=>{
@@ -65,6 +77,14 @@ async function audit(b,L){
   await click('begin')
   assert.equal(await p.locator('main .answer:visible').count(),3)
   assert.equal((await state()).started,true)
+  await p.waitForTimeout(335)
+ }
+ const enableTools=async()=>{
+  assert.equal(await p.locator('[data-a=scan]:visible').count(),0)
+  await visit('settings','settings','header')
+  await click('advanced','.mbody')
+  await shut()
+  assert.equal(await p.locator('[data-a=scan]:visible').count(),1)
  }
  // A native <summary> is also a control, independent of the button dispatcher.
  const reveal=async item=>{
@@ -94,6 +114,7 @@ async function audit(b,L){
  }
  await shut()
  await begin()
+ await enableTools()
  await visit('queue');await visit('journal','journal','.mbody')
  await visit('endings','endings','.mbody');await shut()
  await visit('badges');await visit('endings','endings','.mbody');await shut()
@@ -105,7 +126,7 @@ async function audit(b,L){
  await click('language','header');await click('language','header')
  if(!touch){await click('sound','header');await click('sound','header')}
  await visit('settings','settings','header')
- for(const a of ['language','sound','still']){for(let k=0;k<2;k++){await click(a,'.mbody');await is('settings')}}
+ for(const a of ['language','sound','still','quick']){for(let k=0;k<2;k++){await click(a,'.mbody');await is('settings')}}
  await visit('help','help','.mbody');await shut()
  await visit('settings','settings','header');await visit('reset','reset','.mbody')
  await click('close','.mbody');await is('play')
@@ -122,6 +143,51 @@ async function audit(b,L){
  for(let j=0;j<32;j++){
   const c1=H.cases[j],pre=before[j]
   await set(pre)
+  if(touch&&j===0){
+    await click('jump','main')
+    await p.waitForFunction(()=>document.querySelector('main .facts').getBoundingClientRect().top<innerHeight)
+    assert.deepEqual(await state(),pre)
+  }
+  if(j===0){
+    await visit('settings','settings','header');await click('quick','.mbody');await shut()
+    await replay(j,false);await shut()
+    await visit('settings','settings','header');await click('quick','.mbody');await shut()
+  }
+  if([4,12,24].includes(j)){
+    const count=H.slipCount(j)
+    const sample=exhibits[j]
+    assert.equal(sample.docs.length,count)
+    // Check a deliberate miss and a correct pair at each difficulty. Every
+    // paper is rendered and used by its own stable ID, despite shuffling.
+    for(const ids of [[count-1,count-2],[0,1]]){
+      await set(pre)
+      await visit('inspect','inspect','main')
+      const content=await p.locator('.mbody').textContent()
+      assert.ok(content.includes(sample.ask[L]))
+      assert.equal(await p.locator('.mbody [data-a^="mark:"]').count(),count)
+      for(const [name,desc] of sample.docs)assert.ok(content.includes(name[L])&&content.includes(desc[L]))
+      await click('mark:'+ids[0],'.mbody')
+      assert.ok(await p.locator('.mbody [data-a=verify]').isDisabled())
+      assert.deepEqual((await state()).marks,ids.slice(0,1))
+      await click('mark:'+ids[0],'.mbody')
+      assert.deepEqual((await state()).marks,[])
+      for(const id of ids)await click('mark:'+id,'.mbody')
+      await click('verify','.mbody')
+      const checked=await state(),ok=ids[0]===0
+      const gain=ok?Math.min(2,100-pre.trust):0
+      assert.deepEqual(checked.checks[j],{ids,correct:ok,gain})
+      assert.equal(checked.trust,pre.trust+gain)
+      assert.equal(checked.paid,pre.paid)
+      assert.ok(H.valid(checked))
+      assert.ok((await p.locator('.mbody').textContent()).includes(sample.why[L]))
+      await shut()
+      await visit('inspect','inspect','main')
+      assert.deepEqual(await state(),checked)
+      assert.equal(await p.locator('.mbody [data-a=verify]:enabled').count(),0)
+      await shut()
+    }
+    await set(pre)
+  }
   await click('hint','main')
   assert.ok((await p.locator('.tip').innerText()).includes(c1.hint[L]))
   await click('scan','main')
@@ -134,11 +200,14 @@ async function audit(b,L){
     await click('answer:'+i,'main')
     const post=await state()
     assert.equal(post.phase,'result');
-    assert.equal(post.trust,Math.min(100,pre.trust+(id===0?3:-17)))
+    assert.equal(post.trust,Math.min(100,pre.trust+(id===0?3:j<4?-7:-17)))
     assert.equal(post.score-pre.score,id===0?100+Math.min(5,j)*10:0)
     assert.equal(post.coins-pre.coins,id===0?j>=2?13:10:2);assert.equal(post.paid-pre.paid,amount)
     assert.equal(post.history.at(-1).choice,id)
     assert.equal(post.history.at(-1).correct,id===0)
+    const caption=(id===0?film[j].lines[3]:film[j].correction)[L]
+    assert.equal(await p.locator('.departing figcaption').textContent(),caption,
+      lang+' file '+(j+1)+' choice '+'ABC'[i]+' should tell the result of that decision')
     assert.equal(await p.locator('.outcome strong').textContent(),c1.choices[0][L])
     assert.equal(await p.locator('.outcome p').last().textContent(),c1.why[L])
     assert.equal(await p.locator('.recap b').textContent(),'$'+amount)
@@ -152,7 +221,8 @@ async function audit(b,L){
    assert.ok(desc.includes(c1.why[L])&&desc.includes(c1.facts[L])&&desc.includes(c1.rule[L]))
   }
   await open('main');await click('book','.mbody');await is('book');await open('.mbody');await shut()
-  await visit('queue','queue','main');await open('.mbody');await shut()
+  await visit('queue','queue','main');await open('.mbody')
+  await replay(j,true);await shut()
   if(j%8===0)console.log(lang,'checked through file',j+1)
  }
  for(const [j,br] of breaks.entries()){
@@ -224,6 +294,7 @@ async function audit(b,L){
  await p.addInitScript(()=>{Object.defineProperty(window,'localStorage',{get:()=>{throw new Error('storage blocked')}})})
  await p.reload()
  await begin()
+ await enableTools()
  await visit('daily');await click('switch','.mbody');await visit('story');await click('switch','.mbody')
  assert.ok(await p.locator('[role=alert]').count())
  save('controls',actions);save('answers',cases);save('evidence',pairs)
@@ -239,7 +310,10 @@ try{
  const ids=new Set(actions.map(x=>x.id))
  console.log({clicksAndTaps:actions.length,disclosures,ids:ids.size,verbs:new Set([...ids].map(x=>x.split(':')[0])).size,answers:cases.length,pairs:pairs.length})
  assert.equal(disclosures,18)
- assert.equal(ids.size,79)
+ for(const a of ['quick','advanced','inspect','verify','jump'])assert.ok(ids.has(a),a)
+ for(let i=0;i<32;i++)assert.ok(ids.has('reel:'+i))
+ for(let i=0;i<6;i++)assert.ok(ids.has('mark:'+i))
+ assert.equal(ids.size,122) // 79 prior actions, 32 reels, 6 papers, 2 preferences, 3 additional controls
  console.log([...ids].sort().join(' '))
 }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
