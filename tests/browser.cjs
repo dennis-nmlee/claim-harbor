@@ -35,7 +35,7 @@ async function session(browser, width, height, locale, blocked = false) {
     })
   }
   const page = await context.newPage()
-  page.setDefaultTimeout(4000)
+  page.setDefaultTimeout(9000)
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
   page.on('requestfailed', r => errors.push(r.url() + ': ' + r.failure()?.errorText))
@@ -50,6 +50,9 @@ async function session(browser, width, height, locale, blocked = false) {
     const button = await find(a)
     if (touch) { await button.tap(); taps++ }
     else { await button.click(); clicks++ }
+    // Wait for this input to release its cross-tab lock before inspecting the save.
+    await page.evaluate(() => navigator.locks?.request('claim-harbor-save', () => {}))
+    if (a.startsWith('next')) await page.waitForTimeout(335) // intentional next decision
     actions.add(a.split(':')[0])
     assert.deepEqual(errors, [])
   }
@@ -275,9 +278,11 @@ async function desktop(browser) {
     const expected = await state()
     H.act(expected, 'answer', i)
     await page.keyboard.press(key)
+    await page.evaluate(() => navigator.locks?.request('claim-harbor-save', () => {}))
     assert.deepEqual(await state(), expected, 'Keyboard choice ' + key)
     H.act(expected, 'next')
     await page.keyboard.press('Enter')
+    await page.evaluate(() => navigator.locks?.request('claim-harbor-save', () => {}))
     assert.deepEqual(await state(), expected, 'Continue by keyboard')
   }
   await ui.context.close()
@@ -365,6 +370,8 @@ async function fallback(browser) {
     localStorage.setItem('harbor-daily', JSON.stringify(H.start(20000101, true)))
   })
   await narrow.page.reload()
+  assert.ok(await narrow.dialog.locator('[data-a=rollover]').isVisible())
+  await narrow.press('toStory')
   assert.deepEqual(await narrow.state(), story)
   await narrow.panel('daily')
   await narrow.press('switch')

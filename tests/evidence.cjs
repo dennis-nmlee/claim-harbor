@@ -24,7 +24,11 @@ async function test(){
   const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'zh-CN',deviceScaleFactor:2,reducedMotion:'reduce'})
   p.on('pageerror',e=>errors.push(e.message))
   await p.goto(url)
-  const tap=async a=>p.locator('dialog[open] [data-a="'+a+'"],body:not(:has(dialog[open])) #app [data-a="'+a+'"]').first().tap({timeout:4000})
+  const tap=async a=>{
+   await p.locator('dialog[open] [data-a="'+a+'"],body:not(:has(dialog[open])) #app [data-a="'+a+'"]').first().tap({timeout:4000})
+   await p.evaluate(()=>navigator.locks?.request('claim-harbor-save',()=>{}))
+   if(a.startsWith('next'))await p.waitForTimeout(335)
+  }
   const state=()=>p.evaluate(()=>s)
   assert.equal(E.length,7)
   const sample=H.start()
