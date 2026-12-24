@@ -77,15 +77,15 @@ The main inquiry follows a fixed sequence. Choices change the resident follow-up
 
 | Text counted once · 每段文字只计一次 | English words · 英文词数 |
 | --- | ---: |
-| 32 scene titles and 128 captions on an all-correct run · 全部判对时的 32 个场景标题和 128 段配文 | 2,728 |
-| 32 claim titles, facts, terms, all choices and review reasons · 32 案的标题、事实、条款、全部选项及复核理由 | 1,932 |
-| 28 optional inspections, including 140 paper names and descriptions · 28 次可选核对，含 140 份材料的名称与内容 | 2,105 |
-| Seven optional shift puzzles with all documents and explanations · 七道换班拼图的题目、全部材料及解析 | 467 |
-| **Total · 合计** | **7,232** |
+| 32 scene titles and 128 captions on an all-correct run · 全部判对时的 32 个场景标题和 128 段配文 | 2,785 |
+| 32 claim titles, facts, terms, all choices and review reasons · 32 案的标题、事实、条款、全部选项及复核理由 | 1,946 |
+| 28 optional inspections, including 140 paper names and descriptions · 28 次可选核对，含 140 份材料的名称与内容 | 2,110 |
+| Seven optional shift puzzles with all documents and explanations · 七道换班拼图的题目、全部材料及解析 | 468 |
+| **Total · 合计** | **7,309** |
 
-At an assumed 180 words per minute, reading takes 40.2 minutes. Allow another 10 seconds per claim to decide, 15 seconds per inspection or puzzle to choose a pair, 40 seconds per shift break for the recap and planning, and 60 seconds total for the opening and ending. The extra time comes to (32 × 10 + 35 × 15 + 7 × 40 + 60) ÷ 60 = 19.75 minutes. That gives **59.9 minutes**. Holding those allowances fixed, changing the reading speed from 140 to 220 words per minute gives **71.4 to 52.6 minutes**. Reading all scenes but skipping both optional activities gives **36.9 minutes** at 180 words per minute.
+At an assumed 180 words per minute, reading takes 40.6 minutes. Allow another 10 seconds per claim to decide, 15 seconds per inspection or puzzle to choose a pair, 40 seconds per shift break for the recap and planning, and 60 seconds total for the opening and ending. The extra time comes to (32 × 10 + 35 × 15 + 7 × 40 + 60) ÷ 60 = 19.75 minutes. That gives **60.4 minutes**. Holding those allowances fixed, changing the reading speed from 140 to 220 words per minute gives **72.0 to 53.0 minutes**. Reading all scenes but skipping both optional activities gives **37.3 minutes** at 180 words per minute.
 
-假设每分钟读 180 个英文单词，阅读需 40.2 分钟。另为每宗判断留 10 秒，每次核对或拼图选材料留 15 秒，每次换班回顾和安排工作留 40 秒，开场与结局合计 60 秒，共另计 19.75 分钟。全程约 **59.9 分钟**。其他条件不变，阅读速度从每分钟 140 词提高到 220 词，估算时长从 **71.4 分钟**降至 **52.6 分钟**。按每分钟 180 词看完所有剧情、跳过两类可选题，约需 **36.9 分钟**。
+假设每分钟读 180 个英文单词，阅读需 40.6 分钟。另为每宗判断留 10 秒，每次核对或拼图选材料留 15 秒，每次换班回顾和安排工作留 40 秒，开场与结局合计 60 秒，共另计 19.75 分钟。全程约 **60.4 分钟**。其他条件不变，阅读速度从每分钟 140 词提高到 220 词，估算时长从 **72.0 分钟**降至 **53.0 分钟**。按每分钟 180 词看完所有剧情、跳过两类可选题，约需 **37.3 分钟**。
 
 The following Node.js snippet reproduces the count from the repository root. It counts numbers as words and keeps internal apostrophes and hyphens together. Each file has an alternate closing caption for a corrected decision. These 32 alternatives replace the usual last caption on the same image and are excluded here. The count also excludes controls, hints, repeated file views, shop descriptions, the journal and branching text at shift breaks and endings. There is no extra allowance for pauses or rereading.
 

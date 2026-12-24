@@ -88,7 +88,7 @@ Spend coins before deciding a case or between shifts. Each purchase lasts for th
 | **Policy index · 条款索引 · 35**<br>Coverage hints keep full points. Correct Coverage calls gain 2 extra trust. 保障条款提示不扣分，判对多得 2 点信任。 | **AI adjudication aid · 智能核赔助手 · 55**<br>Free Coverage scans. All hints keep full points. 保障条款可免费扫描，所有案件提示均不扣分。 |
 | **Review team · 复核团队 · 35**<br>Lose 8 less trust on Evidence mistakes. 证据核查判错少扣 8 点信任。 | **Member liaison · 会员联络员 · 60**<br>Restore 7 trust after each completed shift if trust remains. 班末信任仍大于零时，恢复 7 点。 |
 | **Fraud alerts · 异常预警 · 40**<br>Free Integrity scans. 异常核查可免费扫描。 | **Evidence network · 证据关联图 · 55**<br>Free Evidence scans. Correct Integrity calls gain 5 extra trust. 证据核查可免费扫描，异常核查判对多得 5 点信任。 |
-| **Peer coaching · 同伴辅导 · 45**<br>One extra scan now and each future shift. 本班及之后每班多一次扫描。 | **Quality circle · 质控小组 · 70**<br>Starting next shift, lose 7 less trust on the first mistake each shift. 下一班起，每班首次判错少扣 7 点信任。 |
+| **Peer coaching · 同伴辅导 · 45**<br>One extra scan now and each future shift. On the final shift the shop checks that you could actually spend it. 本班及之后每班多一次扫描。最后一班如已有足够次数，则不再出售。 | **Quality circle · 质控小组 · 70**<br>Starting next shift, lose 7 less trust on the first mistake each shift. 下一班起，每班首次判错少扣 7 点信任。 |
 | **Team rhythm · 团队默契 · 50**<br>3 extra coins per correct call from streak 3. 连对第 3 案起，每次多得 3 金币。 | **Harbor fellowship · 港湾学院 · 75**<br>85 extra points per correct call from streak 4. 连对第 4 案起，每次多得 85 分。 |
 
 **Time your purchase.** Quality circle starts next shift. Daily has too few coins to unlock it before the last shift, so it is available only in Story. Buy it by the break after shift seven. Peer coaching still grants a scan immediately during play. Crew builder takes three upgrades in Daily and four in Story. For one Daily route, make four correct calls and buy the calculator and one of the two 35-coin tools. Keep the tool that matches a later case for after your fifth correct call.
@@ -104,9 +104,9 @@ Spend coins before deciding a case or between shifts. Each purchase lasts for th
 | Deduct \$20 from \$320, then cover 80%. 先扣除 20 美元免赔额，再按余额的 80% 报销。 | **$240** |
 | Another insurer paid \$450 of \$600. This plan covers up to \$300 of the unpaid amount. 账单 600 美元，其他保险已赔 450 美元。本保单对剩余费用最多报销 300 美元。 | **$150** |
 
-Coins fund upgrades independently of member payments. Declining a claim earns no extra reward. A provider alert prompts verification. A request for missing evidence can show zero paid now while the file remains open.
+Coins fund upgrades independently of member payments. Declining a claim earns no extra reward. A provider alert prompts verification. Eight files show **Pending** and $0 while an open claim awaits more information or review. File 9 shows **Declined** with appeal rights. These labels describe the reviewed decision, even if you initially chose something else.
 
-金币是独立的团队升级预算，与赔款分开核算。拒赔不会带来额外奖励。机构预警只提示需要核实。要求补件时，本次赔付可以是零，申请仍可继续处理。
+金币是独立的团队升级预算，与赔款分开核算。拒赔不会带来额外奖励。机构预警只提示需要核实。八宗案件显示**待处理**和 $0，表示申请仍在等待补件或审核。第 9 案显示**拒赔**，会员有权申诉。此处以复核决定为准。
 
 ## Controls and saves · 操作与存档
 
@@ -114,9 +114,9 @@ Tap a choice or use **A/B/C**. **Enter** continues after review and **Esc** clos
 
 点按选项或按 **A/B/C** 作答，复核后按**回车键**继续，按 **Esc** 关闭弹窗。设置可切换语言、音效和减少动态效果。两种模式分别保存在本机浏览器，含升级和判案记录。重新开始仅清除当前局，保留最佳成绩。清除网站数据会删除存档。若本机储存不可用，进度仅在当前标签页内保留。
 
-A quick second tap in the same spot after Next cannot choose the next answer. Hint and Scan move keyboard focus to the clue. Press Tab to move to an available choice. When two tabs have the same run open, load the latest save if prompted. Browsers with Web Locks serialize simultaneous writes. In other browsers the revision check detects older saves, but simultaneous writes cannot be guaranteed. One previous checkpoint is retained locally for recovery when storage permits. Restart replaces this backup too.
+The desk ignores a second pointer tap within 16 pixels and 320 ms if it would skip a resident’s reaction, open a different panel immediately after a decision, or automatically answer the next file. Hint and Scan move keyboard focus to the clue. Press Tab to move to an available choice. When two tabs have the same run open, load the latest save if prompted. Browsers with Web Locks serialize simultaneous writes. In other browsers the revision check detects older saves, but simultaneous writes cannot be guaranteed. One previous checkpoint is retained locally for recovery when storage permits. If the current save fails validation and the previous checkpoint loads, the desk tells you to check your last decision. Restart replaces this backup too.
 
-快速连点“下一案”不会在原位置替你选答案。用键盘开启提示或扫描后，焦点停在线索上，按 Tab 可移至可选答案。多标签页游玩时，按提示载入最新进度。支持 Web Locks 的浏览器会依次保存。其他浏览器可检查旧版本，但无法保证同时写入时完全避免冲突。储存空间允许时，本机保留一个可用于恢复的上一步存档。重开本局也会重置这份备份。
+在相距 16 像素以内、间隔不足 320 毫秒的连点中，若第二次点按会跳过居民反应、判案后误开其他面板或直接回答下一案，系统会忽略该次点按。用键盘开启提示或扫描后，焦点停在线索上，按 Tab 可移至可选答案。多标签页游玩时，按提示载入最新进度。支持 Web Locks 的浏览器会依次保存。其他浏览器可检查旧版本，但无法保证同时写入时完全避免冲突。储存空间允许时，本机保留一个可用于恢复的上一步存档。如果当前存档未通过校验，系统恢复前一存档后会提醒你核对上次决定。重开本局也会重置这份备份。
 
 At midnight UTC the old challenge closes. Use the date-change panel to start or resume today's set, or return to Story. The Daily best shows only wins from that UTC date. A dash means no win yet.
 

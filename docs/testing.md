@@ -2,9 +2,28 @@
 
 ## Illustrated claims desk · 理赔窗口故事版
 
+[Findings and fixes · 问题与修复](#findings-and-fixes--问题与修复)
+
 Game rules, UI, scripted campaign tests and screenshot review are separate checks. Browser runs use local files and Playwright. Full campaigns exercise the player controls. Large branch sweeps also start from checkpoints produced by legal game actions. They do not enumerate every possible combination of choices, optional documents and purchases.
 
 规则、界面、自动化战役和截图分开检查。浏览器测试使用本地文件与 Playwright。完整流程通过控件操作，大规模分支测试也从合法操作生成的存档开始。未穷举所有答题、文件、购买的交叉组合。
+
+### 25 December 2026 · 2026 年 12 月 25 日
+
+We found and addressed **five P1 and six P2 issue groups**. The most visible defect could skip a resident’s reaction after a double tap, hiding a consequence of the player’s decision. The most consequential save defect let impossible balances survive a reload. The table below links 24 areas of review to repeatable checks. The six-act [story map](design.md) shows which cases introduce each new skill.
+
+共处理 **5 组 P1 和 6 组 P2 问题**。连点会跳过居民反馈，玩家因此看不到判案的后果。异常存档曾允许不可能的余额在重载后继续使用。下表列出 24 项检查及其复测脚本。六幕[剧情设计](design.md)说明每一阶段如何引入新的玩法。
+
+| Areas · 测试项 | What to verify · 验收重点 | Checks in `tests/` · 测试脚本 |
+| --- | --- | --- |
+| 01–03 | First file, first four mistakes, tool unlocks · 首案、首班全错、工具解锁 | `engine-regression`, `counter` |
+| 04–06 | Payment math, pending vs declined, repeat visits · 赔款计算、待处理与拒赔、再次到访 | `claims-audit`, `controls` |
+| 07–09 | Paper matching, evidence packets, reward caps · 材料配对、证据拼图、奖励上限 | `receipts`, `evidence`, `desk-safety` |
+| 10–12 | Shift consequences, journal timing, ending eligibility · 换班后果、日志时机、结局条件 | `story-ui`, `endings` |
+| 13–15 | Upgrade value, score and trust, defeat and restart · 升级价值、得分与信任、失败与重开 | `claims-audit`, `simulation`, `browser` |
+| 16–18 | Touch accuracy, narrow layouts, keyboard access · 触控准确性、窄屏布局、键盘操作 | `mobile`, `screens`, `interaction`, `desk-safety` |
+| 19–21 | Bilingual consistency, illustration decoding, gallery persistence · 双语一致性、插图解码、结局收藏 | `counter`, `controls`, `story-ui` |
+| 22–24 | Interrupted saves, competing tabs, daily rollover · 存档中断、多标签冲突、每日跨日 | `desk-safety`, `resilience` |
 
 ### New coverage · 新增验证
 
@@ -25,16 +44,16 @@ Game rules, UI, scripted campaign tests and screenshot review are separate check
 | `tests/endings.cjs` | Reached all eight endings through engine actions with four starting seeds. Tested precedence, near misses, trust loss on either side of file 16 and older saves with incomplete choice history. 四个初始种子均可通过正常操作触发八种结局，另测判定优先级、临界条件、第 16 案前后的信任归零与旧版存档。 |
 | `tests/story-ui.cjs` | On Chromium 143 and WebKit 26.5 in both languages, played from valid checkpoints through all 21 shift choices and their distinct follow-ups, seven pairs of review outcomes, all eight endings, gallery, mode switches, reloads and restart. Verified the journal matches the next shift. 双引擎、双语言，使用正常操作生成的存档验证 21 个选择及后续、七组复核分支、八个结局、收藏、模式切换、重载及重开，并核对日志与下一班的情节。 |
 | `tests/screens.cjs` | 13 sizes × 2 languages × 77 views = 2,002 checks per browser. Both engines passed checks for horizontal clipping, button overlap, tap size and access to the start button. 每个浏览器检查 2,002 个画面，覆盖横向裁切、按钮重叠、触控尺寸及开场按钮可见性。 |
-| `tests/coverage.cjs` | Chromium entered 205 of 205 measured function bodies. This includes callbacks and synthetic failures. It does not establish branch coverage. Chromium 执行了全部 205 个受测函数，含回调与模拟故障，不代表覆盖全部分支。 |
+| `tests/coverage.cjs` | Chromium entered 207 of 207 measured function bodies. This includes callbacks and synthetic failures. It does not establish branch coverage. Chromium 执行了全部 207 个受测函数，含回调与模拟故障，不代表覆盖全部分支。 |
 
 Portrait sizes range from 320 × 568 to 430 × 932. The suite also checks four landscape phone sizes, tablet portrait and landscape, and 1440 × 900 desktop. Use `BROWSER=webkit node tests/screens.cjs` or `BROWSER=webkit node tests/story-ui.cjs` for the second engine. Long paragraphs, case lists and some endings scroll vertically by design. Device emulation does not reproduce every keyboard, notch, font or browser toolbar.
 
 手机竖屏从 320 × 568 至 430 × 932，另含四种手机横屏、平板横竖屏和 1440 × 900 桌面。长段落、案件列表及部分结局可上下滚动。模拟设备无法覆盖全部键盘、屏幕缺口、字体及浏览器工具栏。
 
 
-The control sweep completed 1,709 clicks or taps plus 18 gallery disclosures in each engine. The 122 action IDs cover normal play. Startup, storage failure and recovery have separate tests. A click-timing rerun checks the interval between events so two clicks outside the 320 ms guard cannot count as a successful rapid-tap test.
+The control sweep completed 1,709 clicks or taps plus 18 gallery disclosures in each engine. The 122 action IDs cover normal play. Startup, storage failure and recovery have separate tests. Timing tests measure the actual event interval. A pair more than 320 ms apart cannot count as a successful rapid-tap test. When the control sweep restores an independent checkpoint, it clears the preceding branch’s transient pointer state, just like a reload. Live journeys keep input protection enabled.
 
-两种引擎分别完成 1,709 次点击或触屏操作和 18 次结局卡片展开操作。122 个操作标识覆盖常规游玩，另测启动、储存故障和恢复。连点测试复测时检查实际事件间隔，防止把超过 320 毫秒保护窗口的两次点击算作成功的连点测试。
+两种引擎分别完成 1,709 次点击或触屏操作和 18 次结局卡片展开操作。122 个操作标识覆盖常规游玩，另测启动、储存故障和恢复。连点测试测量实际事件间隔，不将超过 320 毫秒的两次点击算作有效连点。切换独立测试存档时会像重新加载页面一样清空上一路径的临时点按状态，连续游玩全程保留防连点机制。
 
 ## Regression checks · 回归验证
 
@@ -83,12 +102,32 @@ At 75% accuracy the trust strategy earned a mean 2,864 story points, while the s
 
 在 75% 正确率下，保信任策略的故事模式平均得分为 2,864，冲分策略为 3,260，但更容易失败。早期模拟中，每日挑战的随机基线通关率为 8.7%，因此将初始信任从 45 调至 32。所有模拟均正常结束，尚未证明最优策略。
 
-## Review and fixes · 复盘与修正
+## Findings and fixes · 问题与修复
 
-- Removed a redundant opening menu button. The day label still opens the queue. On narrow screens the story sits above the file and the jump button moves directly to the claim. 删去开场重复的菜单按钮，仍可点日期查看队列。窄屏上下排布，按钮可直接跳至当前案件。
-- Restored keyboard focus on Take the file after reload and added an assertion. The earlier version scrolled but left the focus behind. 修正重载后接过材料时只滚动不移动键盘焦点的问题，并添加回归检查。
-- Added the day-two reminder about hints and a different reaction on corrected files. Reloading does not erase the result. 第二班提示积分规则变化，纠错案件显示对应的居民反应，重载后继续保留。
-- Two Chromium targets exited during a concurrent batch. The affected full touch campaign and layout sweep were repeated separately. For reproducible runs use one suite at a time. 并行批次中有两个 Chromium 页面退出，随后分别重测完整触屏流程与布局。建议逐套运行测试。
+**Baseline** · The published version at [f6c0b26](https://github.com/dennis-nmlee/claim-harbor/commit/f6c0b2681b757593d61b60196c364f27a6374708) already had six acts. Fresh, signed-out Chromium sessions reached the community ending in Chinese on a 390 × 844 viewport and the academy ending in English at 1440 × 900. The follow-up review checked the story and insurance logic as well as the controls. **P1** affects a decision, a saved run or the ability to see its outcome. **P2** affects clarity, continuity or layout.
+
+**基线** · 上个公开版本已包含六幕剧情。未登录的 Chromium 在中文手机视口和英文桌面视口各完成一轮故事，抵达码头服务台及培训结局。复查范围包括剧情、理赔逻辑和实际操作。P1 影响判断、存档或结果查看，P2 影响理解、剧情连贯性或布局。
+
+| Priority · 级别 | Observed problem · 现象 | Correction and verification · 修复与检查 |
+| --- | --- | --- |
+| P1 | A repeated tap on an answer could skip a reaction or open the Casebook. In both engines this reproduced at 390 × 844 in Story, 320 × 568 in Quick desk and 1440 × 900 on desktop. 连点选项会跳过结果，平板上还可能误开卷宗。 | Protect the position of the tap for 320 ms across the repaint. Check the actual event targets, timing, visible response and a later deliberate tap in `desk-safety` and `mobile`. 记录连点位置、时间和实际目标，验证保护窗口后再次点击仍可操作。 |
+| P1 | A damaged checkpoint could pass validation when the coin and earned totals changed together, or with impossible trust, healing or point totals. 部分损坏的金币、信任、恢复量或得分曾通过校验。 | Check the ledger against past decisions and perks. Fall back to the prior valid checkpoint when available and show a recovery notice. Test a new decision, another save and a reload. 复算收支与判案记录，恢复有效备份时明确提示，复测后续操作与存档。 |
+| P1 | Peer coaching could sell an extra scan even when existing scans covered every remaining file. 扫描次数已足够处理全部剩余案件时仍能买到额外扫描。 | Check remaining eligible scans, including specialist coverage and already scanned files. `claims-audit` checks 480 offers. 排除已扫描及免费扫描的案件，核对 480 种购买情形。 |
+| P1 | The exception in Dev’s earlier claim and the ferry closure rule could be read as contradictory. Mia’s final bill did not name both $50 adjustments in the calculation. 前后保障例外和最后两笔同额扣减容易混淆。 | Explain ordinary access, the closure exception and the difference between a guest fee and deductible. Validate the source papers and unchanged payments. 明确正常交通、停航特例、陪护费和免赔额，复核原始凭证及赔款。 |
+| P1 | The journal could show a staffing consequence before the next file was decided. 日志提前透露次日结果。 | Show the chosen assignment immediately. Reveal its effect only after review. Assert before and after all 21 choices in two languages. 换班时只记录选择，次日首案复核后显示后果，逐个测试 21 项选择。 |
+| P2 | The date of the ferry closure and June’s location changed between scenes. Some endings left the bid unresolved. 停航时间、琼所在地点和合同结局前后不一。 | Align the hearing, the noon closure and the claim at 3 pm. Resolve the bid in the successful epilogues. Include the distinct final-file takeover when trust reaches zero. 统一听证、正午停航与下午三点就诊的时间，补全合同下落及末案信任归零时的交接。 |
+| P2 | The eight slips, the clocks, the missing mail and the clinic’s print error were not consistently distinguished. 八份收据、时钟偏差、邮件失踪和打印故障之间的关系不清。 | Match one repeated ID and time to the sync fault. Preserve the independent evidence of withheld mail. Clarify the requested review in Kai’s return and the cabin type in the ship puzzle. 解释同步故障造成重号重时，另列扣信证据，明确周凯的复核事项和船舱题的舱位。 |
+| P2 | Every zero-dollar result looked alike. 不同原因的零赔付显示相同。 | Label eight pending files separately from the single declined file with appeal rights. Check labels and amounts following every answer. 分开标注八宗待处理和一宗可申诉的拒赔，核对全部选项及金额。 |
+| P2 | A player could learn a hint’s price only after selecting it. At full trust a successful inspection showed +0. 提示代价显示过晚，满信任核对成功只显示加零。 | Show Free or −30 pts on the control. Explain the full meter and name the reward icons for assistive technology. 提前标示积分影响，说明信任已满，给奖励图标添加无障碍名称。 |
+| P2 | Some unaffordable offers gave no visible shortfall on touchscreens. A finished run asked the player to resume to buy. 部分升级只在悬停时提示差额，通关后仍建议继续购买。 | Show the shortfall and explain the closed shop after completion. Check both in English and Chinese. 展示缺少的金币，明确本局结束后不可升级，双语复测。 |
+| P2 | At 280 px the header overflowed. On 320 × 480 the start button was partly below the fold. 极窄屏顶部溢出，矮屏开场按钮显示不全。 | Compact only the tight layouts. Exercise the title, case, result, dialogs and ending with narrow widths and simulated safe areas. 只在空间不足时压缩布局，核对窄屏、横竖屏和模拟安全区域。 |
+
+### Reproduction · 复测方式
+
+- `node tests/claims-audit.cjs` validates the current release. The compatibility run used three earlier local engines as optional arguments and accepted 128,725 checkpoints across four versions, including 36,704 for this release. Older saves missing historic staffing choices cannot support an exact reconstruction of every trust change. 当前版及三个旧版合计检验 128,725 个存档节点，其中当前版 36,704 个。缺少排班历史的旧存档无法准确复算每次信任变化。
+- Run `tests/mobile.cjs` and `tests/desk-safety.cjs` in each browser. Mobile adds 306 views per engine across two languages, nine sizes and 17 UI states including reduced motion and simulated insets. 两种浏览器分别补测 306 个画面，覆盖 9 种尺寸、17 种状态、两种语言、减少动态效果和模拟安全区域。
+- `node tests/published.cjs` checks the actual deployment. It runs a complete campaign in each language and tests the decisive input for all eight endings from legal checkpoints in disposable profiles. Files fetched by the game are compared with the local build. It requires the checkout to match the published revision. 公网验证使用独立临时浏览器，分别完成两轮故事，再从正常操作生成的存档验证八种结局的最后选择，核对实际加载文件和本地版本。
+
 
 ## Limits · 局限
 
